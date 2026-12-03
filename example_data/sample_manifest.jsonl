@@ -1,0 +1,2 @@
+{"audio_path": "/path/to/audio_01.wav", "question": "What instrument is playing in the clip?\nOptions:\n(A) Piano\n(B) Violin\n(C) Drums\n(D) Flute\nSelect the correct option.", "answer": "(A) Piano"}
+{"audio_path": "/path/to/audio_02.wav", "question": "Transcribe the spoken sentence verbatim.", "answer": "The quick brown fox jumps over the lazy dog."}
