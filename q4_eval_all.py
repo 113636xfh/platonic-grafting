@@ -30,7 +30,7 @@ def main():
             print(f'[skip] no checkpoint {ckpt}', flush=True)
             continue
         print(f'\n===== eval {tag} =====', flush=True)
-        for size in (4, 2, 1):
+        for size in (6, 4, 2, 1):
             try:
                 ev.run(ckpt, ROOT / 'core_eval_pack.pt', target, size, tag)
                 ev.close()
