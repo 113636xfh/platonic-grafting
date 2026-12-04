@@ -61,12 +61,16 @@ def main():
         if Path(out).exists():
             print(f'[skip] evaluation exists: {out}', flush=True)
             return
-        if not Path(ckpt).exists():
+        if ckpt is None or not Path(ckpt).exists():
             print(f'[skip] no checkpoint for {tag}: {ckpt}', flush=True)
             return
-        evaluator.run(Path(ckpt), root / 'core_eval_pack.pt', Path(out), args.eval_batch, tag)
-        evaluator.close()
-        torch.cuda.empty_cache()
+        try:
+            evaluator.run(Path(ckpt), root / 'core_eval_pack.pt', Path(out), args.eval_batch, tag)
+        finally:
+            # an evaluation that dies part-way must still detach its graft hooks, otherwise its
+            # stale audio mask corrupts every later stage running in this process
+            evaluator.close()
+            torch.cuda.empty_cache()
 
     def stage(name, fn):
         print(f'\n===== {name} =====', flush=True)
