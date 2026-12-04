@@ -138,15 +138,18 @@ class CoreEval:
 
     # -- batching and decoding -------------------------------------------------
     def _pack(self, batch):
+        """Left-pad: generation continues from the final column, so a right-padded row would
+        resume from a pad token instead of the example's own last token."""
         widths = [len(x['ids']) for x in batch]
         width = max(widths)
         ids = torch.full((len(batch), width), self.pad_id, dtype=torch.long, device='cuda')
         att = torch.zeros((len(batch), width), dtype=torch.long, device='cuda')
         rows = torch.zeros((len(batch), width), dtype=torch.bool, device='cuda')
         for i, x in enumerate(batch):
-            ids[i, :widths[i]] = torch.tensor(x['ids'], device='cuda')
-            att[i, :widths[i]] = 1
-            rows[i, len(self.pre):len(self.pre) + x['n']] = True
+            off = width - widths[i]
+            ids[i, off:off + widths[i]] = torch.tensor(x['ids'], device='cuda')
+            att[i, off:] = 1
+            rows[i, off + len(self.pre):off + len(self.pre) + x['n']] = True
         feats = {k: torch.cat([x['feats'][k] for x in batch], 0).cuda() for k in batch[0]['feats']}
         return ids, att, rows, widths, feats
 
@@ -176,7 +179,8 @@ class CoreEval:
         finally:
             guard['handle'].remove()
             self.graft.state = None
-        return [out[i, widths[i]:].tolist() for i in range(len(batch))]
+        width = ids.shape[1]  # generated tokens always start after the padded prompt
+        return [out[i, width:].tolist() for i in range(len(batch))]
 
     def cut(self, x, toks):
         """Apply the same per-item stopping rules the 27B evaluation used."""
@@ -207,6 +211,20 @@ class CoreEval:
         print(f'[gen-check] {report}', flush=True)
         return all(r['same'] for r in report)
 
+    @torch.no_grad()
+    def check_batch(self, items):
+        """Batched decoding must not change an answer relative to decoding alone."""
+        solo = []
+        for x in items:
+            solo.append(self.cut(x, self.decode([x])[0]))
+        together = [self.cut(x, toks) for x, toks in zip(items, self.decode(items))]
+        report = []
+        for x, a, b in zip(items, solo, together):
+            sa, sb = self.tok.decode(a, skip_special_tokens=True)[:24], self.tok.decode(b, skip_special_tokens=True)[:24]
+            report.append({'alone': sa, 'batched': sb, 'same': a == b})
+        print(f'[batch-check] {report}', flush=True)
+        return all(r['same'] for r in report)
+
     # -- full evaluation -------------------------------------------------------
     def run(self, ckpt, core_path, out_json, batch_size=4, tag=None):
         tag = tag or Path(ckpt).stem
@@ -223,6 +241,7 @@ class CoreEval:
             print(f'[resume] {len(done)}/{len(items)} records already in {journal}', flush=True)
         todo = [x for x in items if x['item']['id'] not in done]
         use_cache = self.check_generate(todo[:2] or items[:2])
+        self.check_batch(todo[:4])
         print(f'[gen] {len(todo)} items, batch={batch_size}, cached={use_cache}', flush=True)
         ordered = sorted(todo, key=lambda x: len(x['ids']))
         t0 = time.time()
