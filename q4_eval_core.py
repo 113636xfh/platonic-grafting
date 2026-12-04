@@ -120,7 +120,7 @@ class CoreEval:
     def prepare(self, core):
         items = []
         for it in core:
-            feats = {q: it[CUT_KEY[q]] for q, _, _ in self.bounds}
+            feats = {key: it[CUT_KEY[q]] for q, key, _ in self.bounds}
             n = next(iter(feats.values())).shape[0]
             if any(f.shape[1] != 2048 or f.shape[0] != n for f in feats.values()):
                 raise ValueError(f'Donor rows disagree for {it["id"]}')
@@ -200,7 +200,7 @@ class CoreEval:
             with torch.autocast('cuda', dtype=torch.bfloat16):
                 hidden = self.tm(input_ids=ids, attention_mask=att, use_cache=False,
                                  output_router_logits=False).last_hidden_state
-                ref = int(self.model.lm_head(hidden[0, widths[0] - 1].float()).argmax())
+                ref = int(self.model.lm_head(hidden[0, widths[0] - 1]).float().argmax())
             got = self.cut(x, self.decode(batch, use_cache))[0:1]
             report.append({'ref': ref, 'got': got[0] if got else None, 'match': bool(got and ref == got[0]),
                            'token': self.tok.decode([ref])})
