@@ -41,42 +41,53 @@ PACK_KEY = {"o06": "h_o6", "o07": "h_o7", "o09": "h_o9", "o12": "h_o12"}
 
 
 # --------------------------------------------------------------------------- host
-def patch_huge_embedding_meta(threshold: int = 5_000_000_000):
-    """Create multi-billion-parameter embeddings on the meta device so they never get allocated.
+class _MetaNGramEmbedding(torch.nn.Embedding):
+    """nn.Embedding that never allocates: used only for the 38 GiB PLE n-gram table."""
 
-    Qwen4's PLE n-gram table is 160,003,584 x 128 bf16 = 38.15 GiB; upstream itself excludes it
-    from device placement, and we serve it from a memory-mapped file instead.  Every ordinary
-    embedding (token table ~5.1e8 elements) is untouched.
+    def __init__(self, n, d, *a, **kw):
+        torch.nn.Module.__init__(self)
+        self.num_embeddings, self.embedding_dim = int(n), int(d)
+        self.padding_idx, self.max_norm, self._fill_scale = None, None, 1.0
+        self.register_parameter("weight", torch.nn.Parameter(
+            torch.empty(self.num_embeddings, self.embedding_dim, dtype=torch.bfloat16, device="meta"),
+            requires_grad=False))
+
+    def forward(self, idx):
+        raise RuntimeError("n-gram table is disk-backed (install DiskNGramEmbedding)")
+
+
+def patch_huge_embedding_meta():
+    """Build Qwen4's PLE n-gram table on the meta device so 38.15 GiB is never allocated.
+
+    The substitution is active only while `Qwen4MoeTextNGramEmbedding.__init__` runs, and the
+    substitute is a subclass (not a function), so nothing else that subclasses nn.Embedding -
+    e.g. transformers' own FP8Embedding import - can break.
     """
+    import transformers.models.qwen4_moe.modeling_qwen4_moe as mq
     import torch.nn as tnn
-    real = tnn.Embedding
 
-    class MetaEmbedding(tnn.Embedding):
-        def __init__(self, n, d, *a, **kw):
-            tnn.Module.__init__(self)
-            self.num_embeddings, self.embedding_dim = int(n), int(d)
-            self.padding_idx, self.max_norm, self._fill_scale = None, None, 1.0
-            self.register_parameter("weight", torch.nn.Parameter(
-                torch.empty(self.num_embeddings, self.embedding_dim, dtype=torch.bfloat16, device="meta"),
-                requires_grad=False))
+    if getattr(mq.Qwen4MoeTextNGramEmbedding, "_graft_meta_patched", False):
+        return
+    orig_init = mq.Qwen4MoeTextNGramEmbedding.__init__
 
-        def forward(self, idx):
-            raise RuntimeError("n-gram table is disk-backed (install DiskNGramEmbedding)")
+    def _init(self, *a, **kw):
+        prev = tnn.Embedding
+        tnn.Embedding = _MetaNGramEmbedding
+        try:
+            orig_init(self, *a, **kw)
+        finally:
+            tnn.Embedding = prev
 
-    def factory(n, d, *a, **kw):
-        if isinstance(n, int) and isinstance(d, int) and n * d > threshold:
-            return MetaEmbedding(n, d, *a, **kw)
-        return real(n, d, *a, **kw)
-
-    tnn.Embedding = factory
-    return lambda: setattr(tnn, "Embedding", real)
+    mq.Qwen4MoeTextNGramEmbedding.__init__ = _init
+    mq.Qwen4MoeTextNGramEmbedding._graft_meta_patched = True
 
 
 def load_host(model_dir: str, quant: str = "nf4", attn_impl: str = "sdpa",
               max_memory: dict | None = None, meta_huge: bool = True):
     from transformers import AutoModelForCausalLM, BitsAndBytesConfig
 
-    undo = patch_huge_embedding_meta() if meta_huge else (lambda: None)
+    if meta_huge:
+        patch_huge_embedding_meta()
     kw = {"attn_implementation": attn_impl, "dtype": torch.bfloat16, "device_map": {"": 0}}
     if max_memory:
         kw["max_memory"] = max_memory
@@ -85,10 +96,7 @@ def load_host(model_dir: str, quant: str = "nf4", attn_impl: str = "sdpa",
             load_in_4bit=True, bnb_4bit_quant_type="nf4",
             bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=torch.bfloat16)
     t0 = time.time()
-    try:
-        m = AutoModelForCausalLM.from_pretrained(model_dir, **kw)
-    finally:
-        undo()
+    m = AutoModelForCausalLM.from_pretrained(model_dir, **kw)
     m.eval()
     for p in m.parameters():
         p.requires_grad_(False)
