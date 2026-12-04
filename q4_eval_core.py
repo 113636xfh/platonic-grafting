@@ -190,22 +190,22 @@ class CoreEval:
         return keep
 
     @torch.no_grad()
-    def check_generate(self, items, use_cache=True):
-        """First generated token must match a plain full forward (the training-time path)."""
+    def check_generate(self, items):
+        """Cached decoding must produce the same answer string as re-running the full forward.
+
+        Comparing only the first token would prove nothing: that token comes out of the prefill
+        in both paths. The whole short answer does exercise the cached decode steps (including
+        the PLE n-gram path, which only ever sees the new token once a cache is in use).
+        """
         report = []
-        for x in items[:3]:
-            batch = [x]
-            ids, att, rows, widths, feats = self._pack(batch)
-            self.graft.state = (rows, feats)
-            with torch.autocast('cuda', dtype=torch.bfloat16):
-                hidden = self.tm(input_ids=ids, attention_mask=att, use_cache=False,
-                                 output_router_logits=False).last_hidden_state
-                ref = int(self.model.lm_head(hidden[0, widths[0] - 1]).float().argmax())
-            got = self.cut(x, self.decode(batch, use_cache))[0:1]
-            report.append({'ref': ref, 'got': got[0] if got else None, 'match': bool(got and ref == got[0]),
-                           'token': self.tok.decode([ref])})
-        print(f'[gen-check] cache={use_cache} {report}', flush=True)
-        return all(r['match'] for r in report)
+        for x in items[:2]:
+            slow = self.cut(x, self.decode([x], use_cache=False)[0])
+            fast = self.cut(x, self.decode([x], use_cache=True)[0])
+            report.append({'uncached': self.tok.decode(slow, skip_special_tokens=True)[:28],
+                           'cached': self.tok.decode(fast, skip_special_tokens=True)[:28],
+                           'same': slow == fast})
+        print(f'[gen-check] {report}', flush=True)
+        return all(r['same'] for r in report)
 
     # -- full evaluation -------------------------------------------------------
     def run(self, ckpt, core_path, out_json, batch_size=4, tag=None):
@@ -222,7 +222,7 @@ class CoreEval:
                 done[rec['id']] = rec
             print(f'[resume] {len(done)}/{len(items)} records already in {journal}', flush=True)
         todo = [x for x in items if x['item']['id'] not in done]
-        use_cache = self.check_generate(todo[:3] or items)
+        use_cache = self.check_generate(todo[:2] or items[:2])
         print(f'[gen] {len(todo)} items, batch={batch_size}, cached={use_cache}', flush=True)
         ordered = sorted(todo, key=lambda x: len(x['ids']))
         t0 = time.time()
