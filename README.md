@@ -36,11 +36,12 @@ Evaluated on our **zero-overlap `631`-item CORE suite** (`195` unseen `MMAU` + `
 | **Grafted `2B` `1/6` (`TokenDynRot`)** | `57.9%` *(520: **`65.2%`**)* | `51.6%` *(470: `51.3%`)* | `25.0%` | `76.7%` | `66.7%` |
 | **Grafted `27B` `1/6` (`TokenDynRot`, `6` Donor L)** | `62.6%` | `59.0%` *(Reason `65.2%`)* | `31.0%` | `80.0%` | `77.8%` |
 | **Grafted `27B` `1/5` (Stiefel, `7` Donor L)** | `63.6%` | **`60.1%`** *(Reason `71.7%`)* | `24.0%` | `70.0%` | **`88.9%`** |
+| **Grafted `27B` `1/5` (`TokenDynRot`, `7` Donor L)** | `60.0%` *(Music `63.1%`)* | `45.7%` | `32.0%` | `66.7%` | `83.3%` |
 | **Grafted `27B` `1/4` (Stiefel, `9` Donor L)** | `61.5%` | `51.6%` | `39.5%` | **`83.3%`** | **`88.9%`** |
 | **Grafted `27B` `1/3` (Stiefel, `12` Donor L)** | **`70.3%`** *(`+10.3%`)* | `58.5%` *(Percep **`53.1%`**)* | **`41.0%`** | `80.0%` | `72.2%` |
 | **Grafted `27B` `1/3` (`TokenDynRot`, `12` Donor L)** | `69.2%` *(Music **`75.4%`**)* | `47.3%` | `36.5%` | `76.7%` | `83.3%` |
 
-At matched depth, the token-dynamic bridge and the static Stiefel bridge are **within noise on aggregate `MMAU`** (`69.2%` vs. `70.3%` at `1/3`) but **not on its internals**: the dynamic bridge lifts the acoustic-attribute slices (`Music` `75.4%` vs. `70.8%`, `Emotion` `83.3%` vs. `72.2%`) while giving back `Sound` (`63.1%` vs. `69.2%`) and `MMSU` (`47.3%` vs. `58.5%`) — it redistributes what the seam preserves rather than lifting everything. It also makes a narrow boundary usable: with only **`6`** donor layers it already matches or beats the static **`9`**-layer `1/4` row (`62.6%` / `59.0%` vs. `61.5%` / `51.6%`). We therefore report per-slice numbers rather than a single aggregate when comparing bridge families.
+At matched depth, the token-dynamic bridge and the static Stiefel bridge are **within noise on aggregate `MMAU` at `1/3`** (`69.2%` vs. `70.3%`) but **not on its internals**: the dynamic bridge lifts the acoustic-attribute slices (`Music` `75.4%` vs. `70.8%`, `Emotion` `83.3%` vs. `72.2%`) while giving back `Sound` (`63.1%` vs. `69.2%`) and `MMSU` (`47.3%` vs. `58.5%`) — it redistributes what the seam preserves rather than lifting everything. At `1/5` the trade is not even neutral: the dynamic gate *loses* `MMAU` (`60.0%` vs. `63.6%`) and `MMSU` (`45.7%` vs. `60.1%`), the same over-parameterisation signature seen on `2B`, where ~100k extra gate weights overfit `1,179` examples by epoch 2. We therefore report per-slice numbers rather than a single aggregate when comparing bridge families, and treat `TokenDynRot` as a depth-`1/3`-only variant in this series.
 
 ---
 

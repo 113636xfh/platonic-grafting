@@ -35,6 +35,7 @@ import argparse
 import json
 import math
 import os
+import re
 import time
 
 import numpy as np
@@ -62,6 +63,13 @@ def pack_table_from_safetensors(model_dir: str, out_bin: str, key_substring: str
                     if len(shape) != 2:
                         raise ValueError(f"unexpected rank for {name}: {shape}")
                     pieces.append((f, name, int(shape[0]), int(shape[1])))
+    # checkpoints may split one huge embedding into `shard_<k>` row blocks; row order is the
+    # shard index, not the file/key iteration order.
+    def _shard_no(item):
+        m = re.search(r"shard_(\d+)", item[1])
+        return (int(m.group(1)) if m else 0, item[1])
+    if any(re.search(r"shard_(\d+)", p_[1]) for p_ in pieces):
+        pieces.sort(key=_shard_no)
     if not pieces:
         raise FileNotFoundError(f"no tensor containing {key_substring!r} under {model_dir}")
     width = pieces[0][3]
