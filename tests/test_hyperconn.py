@@ -40,6 +40,7 @@ HC = 4
 D_IN = int(os.environ.get("PG_TEST_D_IN", 256))
 D_S = int(os.environ.get("PG_TEST_D_S", 256))
 N_TRAIN_STEPS = int(os.environ.get("PG_TEST_STEPS", 60))
+DEV = os.environ.get("PG_TEST_DEVICE", "cpu")
 if D_IN == 2048 and D_S == 2048:
     N_TRAIN_STEPS = max(N_TRAIN_STEPS, 120)
 
@@ -89,42 +90,43 @@ def test_joint_bridge_beats_broadcast():
     n = int(0.8 * X.shape[0])
     Xtr, Ytr = X[:n].float(), Y[:n].float()
     Xte, Yte = X[n:].float(), Y[n:].float()
+    XtrG, YtrG, XteG, YteG = Xtr.to(DEV), Ytr.to(DEV), Xte.to(DEV), Yte.to(DEV)
     Q0, s0, mx0, my0, cos0, r20 = fit_joint_procrustes(Xtr, Ytr, Xte, Yte, hc_count=HC)
     assert cos0 is not None and cos0 > 0.9, f"closed-form joint init too weak: cos={cos0:.4f}"
 
-    br = HyperConnStiefelBridge(D_IN, HC, D_S, q_init=Q0, s_init=s0, mx_init=mx0, my_init=my0)
+    br = HyperConnStiefelBridge(D_IN, HC, D_S, q_init=Q0, s_init=s0, mx_init=mx0, my_init=my0, device=DEV)
     assert br.isometry_error() < 1e-4, br.isometry_error()
     assert br.trainable_parameters() == HC * D_S * D_IN + 1 + D_IN + HC * D_S, br.trainable_parameters()
 
     opt = torch.optim.AdamW(br.parameters(), lr=3e-3)
     for _ in range(N_TRAIN_STEPS):
-        pred = br(Xtr).flatten(1)
-        loss = F.mse_loss(pred, Ytr)
+        pred = br(XtrG).flatten(1)
+        loss = F.mse_loss(pred, YtrG)
         opt.zero_grad(); loss.backward(); opt.step()
     assert br.isometry_error() < 1e-4, f"isometry lost after SFT: {br.isometry_error():.2e}"
 
-    pred = br(Xte).flatten(1)
-    cos_joint = F.cosine_similarity(Yte, pred, dim=-1).mean().item()
-    mse_joint = F.mse_loss(pred, Yte).item()
+    pred = br(XteG).flatten(1)
+    cos_joint = F.cosine_similarity(YteG, pred, dim=-1).mean().item()
+    mse_joint = F.mse_loss(pred, YteG).item()
 
     # control 1: equal broadcast of the best single stream
     best = None
     for c in range(HC):
         br_c = HyperConnStiefelBridge(D_IN, 1, D_S, q_init=None)
         Qc, sc, mxc, myc, _, _ = fit_joint_procrustes(Xtr, Ytr.view(-1, HC, D_S)[:, c], Xte, Yte.view(-1, HC, D_S)[:, c])
-        bc = HyperConnStiefelBridge(D_IN, 1, D_S, q_init=Qc, s_init=sc, mx_init=mxc, my_init=myc)
+        bc = HyperConnStiefelBridge(D_IN, 1, D_S, q_init=Qc, s_init=sc, mx_init=mxc, my_init=myc, device=DEV)
         o = torch.optim.AdamW(bc.parameters(), lr=3e-3)
         for _ in range(N_TRAIN_STEPS):
-            p = bc(Xtr).flatten(1)
-            l = F.mse_loss(p, Ytr.view(-1, HC, D_S)[:, c])
+            p = bc(XtrG).flatten(1)
+            l = F.mse_loss(p, YtrG.view(-1, HC, D_S)[:, c])
             o.zero_grad(); l.backward(); o.step()
-        p_te = bc(Xte).flatten(1)
-        cc = F.cosine_similarity(Yte.view(-1, HC, D_S)[:, c], p_te, dim=-1).mean().item()
+        p_te = bc(XteG).flatten(1)
+        cc = F.cosine_similarity(YteG.view(-1, HC, D_S)[:, c], p_te, dim=-1).mean().item()
         if best is None or cc > best[0]:
             best = (cc, p_te)
-    broad = broadcast_to_streams(best[1], HC).flatten(1)
-    cos_broad = F.cosine_similarity(Yte, broad, dim=-1).mean().item()
-    mse_broad = F.mse_loss(broad, Yte).item()
+    broad = broadcast_to_streams(best[1], HC).flatten(1).to(DEV)
+    cos_broad = F.cosine_similarity(YteG, broad, dim=-1).mean().item()
+    mse_broad = F.mse_loss(broad, YteG).item()
 
     assert cos_joint > 0.98, cos_joint
     assert cos_joint - cos_broad > 0.10, f"joint must beat broadcast: joint={cos_joint:.4f} broadcast={cos_broad:.4f}"
@@ -141,19 +143,19 @@ def test_per_stream_bridge():
         Qc, sc, mxc, myc, cosc, _ = fit_joint_procrustes(X[:n].float(), Ys[:n][:, c],
                                                          X[n:].float(), Ys[n:][:, c])
         inits.append(dict(q_init=Qc, s_init=sc, mx_init=mxc, my_init=myc))
-    br = PerStreamStiefelBridge(D_IN, HC, D_S, inits=inits)
+    br = PerStreamStiefelBridge(D_IN, HC, D_S, inits=inits, device=DEV)
     errs = br.isometry_errors()
     assert all(e < 1e-4 for e in errs), errs
     opt = torch.optim.AdamW(br.parameters(), lr=3e-3)
-    Ytr = Ys[:n].float()
+    Ytr = Ys[:n].float().to(DEV)
     for _ in range(N_TRAIN_STEPS):
-        pred = br(X[:n].float())
+        pred = br(X[:n].float().to(DEV))
         loss = F.mse_loss(pred, Ytr)
         opt.zero_grad(); loss.backward(); opt.step()
     errs = br.isometry_errors()
     assert all(e < 1e-4 for e in errs), f"kappa_c must stay 1: {errs}"
-    pred = br(X[n:].float())
-    cos_ps = [F.cosine_similarity(Ys[n:][:, c].float(), pred[:, c], dim=-1).mean().item()
+    pred = br(X[n:].float().to(DEV))
+    cos_ps = [F.cosine_similarity(Ys[n:][:, c].float().to(DEV), pred[:, c], dim=-1).mean().item()
               for c in range(HC)]
     # Path B enforces kappa_c = 1 *inside each stream*, which cannot reproduce a joint bundle
     # whose sub-blocks are not themselves isometries: the residual gap is structural, not
