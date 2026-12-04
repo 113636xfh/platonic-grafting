@@ -152,7 +152,7 @@ class DiskNGramEmbedding(torch.nn.Module):
 
     def gather(self, ids: torch.Tensor) -> torch.Tensor:
         """rows for `ids` (any shape, int) -> [..., width] bf16, sequential IO only."""
-        flat = ids.reshape(-1).to(torch.int64)
+        flat = ids.reshape(-1).to(device="cpu", dtype=torch.int64)
         n = flat.numel()
         if n == 0:
             return torch.empty((*ids.shape, self.width), dtype=self.dtype)

@@ -4,3 +4,5 @@ __pycache__/
 .DS_Store
 AGENTS.md
 weights/*.pt
+results/**/*.pt
+*.bin
