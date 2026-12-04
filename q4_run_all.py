@@ -27,7 +27,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--root', type=Path, default=ROOT)
     ap.add_argument('--train-batch', type=int, default=2)
-    ap.add_argument('--eval-batch', type=int, default=4)
+    ap.add_argument('--eval-batch', type=int, default=10)
     ap.add_argument('--max-len', type=int, default=512)
     ap.add_argument('--lr', type=float, default=4e-4)
     ap.add_argument('--seed', type=int, default=42)
