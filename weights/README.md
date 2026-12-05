@@ -40,3 +40,31 @@ python train_split_graft.py \
   --epochs 1 \
   --out weights/q38_27b_1_3_O12_Q21_ep1.pt
 ```
+
+---
+
+## Sparse MoE Host Checkpoints (`Qwen4-35B-A3B`)
+
+The grafts onto the sparse MoE host live in [GitHub Release `v0.2.0`](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.2.0) and are evaluated in [`results/q4/CORE631.md`](../results/q4/CORE631.md).
+
+```bash
+# 1/4 single bridge, donor L09 -> host L10 (335 MB)
+curl -L -o weights/q4_q10_ep1.pt \
+  https://github.com/113636xfh/platonic-grafting/releases/download/v0.2.0/q4_q10_ep1.pt
+
+# 1/3 single bridge, donor L12 -> host L13 (335 MB)
+curl -L -o weights/q4_q13_ep1.pt \
+  https://github.com/113636xfh/platonic-grafting/releases/download/v0.2.0/q4_q13_ep1.pt
+
+# four-boundary ladder: 4 bridges + learned mix scalars (1.34 GB)
+curl -L -o weights/q4_q6_q8_q10_q13_bridges.pt \
+  https://github.com/113636xfh/platonic-grafting/releases/download/v0.2.0/q4_q6_q8_q10_q13_bridges.pt
+```
+
+| file | bytes | md5 | graft | CORE-631 `Overall` |
+|---|---|---|---|---|
+| `q4_q10_ep1.pt` | `335,588,474` | `da446a339319b887e49b9c936f58a599` | `O09 -> Q10`, `1/4`, static | `44.5%` |
+| `q4_q13_ep1.pt` | `335,588,474` | `02c1376cf0f989a9415e014ec48341eb` | `O12 -> Q13`, `1/3`, static | `43.3%` |
+| `q4_q6_q8_q10_q13_bridges.pt` | `1,342,349,935` | `d4d8f17fff813cf707de091e18f4c394` | `Q6/Q8/Q10/Q13` ladder + mix scalars (`0.5060` / `0.5109` / `0.5164`) | **`46.3%`** |
+
+These load through `q4_multi.py` / `q4_eval_core.py`, **not** `infer_graft.py`: the graft writes into the host's four-stream hyper-connection bundle, and the host itself needs NF4 weights plus its PLE table served from NVMe (one `40 GB` GPU, `~96 GB` RAM). The ladder initialiser (`q4_four_procrustes.pt`) is not published as an asset — regenerate it with `q4_procrustes.py`.
