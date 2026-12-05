@@ -58,9 +58,27 @@ Evaluation notes that matter for reading these numbers:
   interchangeable in magnitude; the benefit comes from having four injection points, not
   from a strongly asymmetric mixture.
 
+## Scope of this comparison
+
+The Qwen4 side compares static bridges only; a dynamic-gate (TokenDyn) variant on this
+host was considered and deliberately dropped, so the 27B rows are not a controlled
+gate comparison. The remaining unsplit variable against the 27B rows is host precision:
+the Qwen4 MoE only fits 40 GB in NF4, while the 27B reference rows were not NF4.
+
 ## Artifacts
 
-- `q4_q10_ep1.pt`, `q4_q13_ep1.pt` (335 MB each), `q4_q6_q8_q10_q13_bridges.pt` (1.34 GB,
-  four bridge state dicts plus `mix_logits` / `mix_current_weights`; reassembled from
-  `parts/q4_bridges.part-*` because a single 1.34 GB transfer fails on this link).
-- `q4_four_procrustes.pt` (Q6/Q8 initialisation), `eval_q4_{q10,q13,four}_core631.json`.
+| file | bytes | md5 |
+| --- | --- | --- |
+| `q4_q10_ep1.pt` | 335,588,474 | `da446a339319b887e49b9c936f58a599` |
+| `q4_q13_ep1.pt` | 335,588,474 | `02c1376cf0f989a9415e014ec48341eb` |
+| `q4_q6_q8_q10_q13_bridges.pt` | 1,342,349,935 | `d4d8f17fff813cf707de091e18f4c394` |
+| `q4_four_procrustes.pt` | 268,604,485 | `a2a46959be76284867b31c36a324506a` |
+
+`q4_q6_q8_q10_q13_bridges.pt` holds the four bridge state dicts plus `mix_logits` and
+`mix_current_weights` (4 x 268 MB + 4 x 67 MB, fp32). Transfers above roughly 1 GB fail on
+this Colab link, so it moves as 300 MB chunks and is reassembled with `cat`; the archive
+was verified as a readable zip afterwards. `eval_q4_{q10,q13,four}_core631.json` are the
+run summaries, `eval_q4_q10_core631.json.jsonl` the per-item journal.
+
+The A100 runtime ended on 2026-12-05 00:10 UTC (balance 2.70 compute units, no active
+assignments). Everything needed to reproduce these numbers is in the table above.
