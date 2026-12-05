@@ -2,7 +2,8 @@
 
 Same 631-item evaluation pack, same scorer and prompt format as the 27B runs.
 Bridges train for one epoch on the shared 1179-example pack. The Qwen4 host runs in
-NF4; donor features are cached from the frozen Qwen2.5-Omni-3B donor.
+NF4; donor features are cached from the frozen Qwen2.5-Omni-3B donor. All Qwen4 bridges
+are static (no dynamic gate).
 
 Evaluation notes that matter for reading these numbers:
 
@@ -10,30 +11,56 @@ Evaluation notes that matter for reading these numbers:
   pad position and produced empty answers; those runs are archived as `*.rightpad-bak`
   and are not referenced anywhere below.
 - Each evaluation run re-checks two things before scoring: cached vs uncached decoding,
-  and batched vs single-example decoding (answers must be token-identical).
+  and batched vs single-example decoding (answers must be token-identical). Both checks
+  passed for every reported run.
 
 | graft | depth | overall | mmau | mmsu | voicebench | asr | emotion |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 27B O06->Q10 (TokenDyn) | 1/6 | 52.8% | 62.6 | 59.0 | 31.0 | 80.0 | 77.8 |
 | 27B O07->Q13 (TokenDyn) | 1/5 | 47.9% | 60.0 | 45.7 | 32.0 | 66.7 | 83.3 |
 | 27B O12->Q21 (TokenDyn) | 1/3 | 53.1% | 69.2 | 47.3 | 36.5 | 76.7 | 83.3 |
-| Q4 O09->Q10 (static) | 1/4 | **44.5%** | 50.3 | 50.5 | 27.0 | 73.3 | 66.7 |
-| Q4 O12->Q13 (static) | 1/3 | **43.3%** | 51.3 | 49.5 | 24.0 | 66.7 | 66.7 |
+| Q4 O09->Q10 (static) | 1/4 | 44.5% | 50.3 | 50.5 | 27.0 | 73.3 | 66.7 |
+| Q4 O12->Q13 (static) | 1/3 | 43.3% | 51.3 | 49.5 | 24.0 | 66.7 | 66.7 |
+| **Q4 four-boundary ladder** | Q6/Q8/Q10/Q13 | **46.3%** | **56.9** | **51.1** | 26.5 | 66.7 | 66.7 |
 
-Depth 1/4 vs 1/3 on the Qwen4 host is a wash: 8 items out of 631, against a per-run
-standard error of about 2 points. The donor-into-27B pattern (deepest boundary best)
-did not repeat here, which is why the four-boundary ladder is the decisive test rather
-than a deeper single boundary.
+## Slice detail (Qwen4 grafts)
 
-Slice detail for Q4 O09->Q10: mmau_music 61.5%, mmau_sound 47.7%, mmau_speech 41.5%,
-mmsu_perception 36.5%, mmsu_reasoning 65.2%, vb_openbookqa 27.0%, asr 73.3%, emotion 66.7%.
-Slice detail for Q4 O12->Q13: mmau_sound 60.0%, mmau_speech 40.0%, mmau_music 53.9%,
-mmsu_perception 38.5%, mmsu_reasoning 60.9%, vb_openbookqa 24.0%, asr 66.7%, emotion 66.7%.
-The two depths trade slices rather than one dominating: Q13 gains on MMAU sound
-(+12.3 points) and MMSU perception, Q10 gains on MMAU music (-7.7), ASR and VoiceBench.
+| slice | Q10 (1/4) | Q13 (1/3) | four-bridge |
+| --- | --- | --- | --- |
+| mmau_sound | 47.7 | 60.0 | 53.9 |
+| mmau_speech | 41.5 | 40.0 | **55.4** |
+| mmau_music | 61.5 | 53.9 | **61.5** |
+| mmsu_perception | 36.5 | 38.5 | 38.5 |
+| mmsu_reasoning | 65.2 | 60.9 | 64.1 |
+| vb_openbookqa | 27.0 | 24.0 | 26.5 |
+| asr | 73.3 | 66.7 | 66.7 |
+| emotion | 66.7 | 66.7 | 66.7 |
 
-Pending: the four-bridge ladder O06/O07/O09/O12 -> Q6/Q8/Q10/Q13 with learnable
-per-boundary mixing. The Q6/Q8 Procrustes initialisation is already on the VM as
-`q4_four_procrustes.pt`; the mixing scalars start at 0.5 and move only slowly during
-training (0.503-0.505 after 120 of 590 steps), so the ladder currently behaves like an
-almost uniform mixture of the four boundaries.
+## Reading
+
+- **Depth alone does not help on this host.** 1/4 and 1/3 single bridges differ by 1.2
+  points on 631 items, inside the ~2-point standard error of a single run. The donor into
+  27B pattern (deepest boundary best) did not repeat.
+- **The four-boundary ladder is the best Qwen4 configuration**, and its gain is
+  concentrated where the single boundaries were weakest rather than spread evenly:
+  MMAU +6.6 over Q10, with MMAU speech +13.9 over Q10 and +15.4 over Q13, while MMAU
+  music returns to Q10's level. In other words the ladder recovers complementary slice
+  strengths instead of adding a uniform boost.
+- **The overall margin should still be read cautiously**: 46.3 vs 44.5 is 11 items out of
+  631, which a single run could produce by chance. The subsystem-level MMAU gain is the
+  more informative signal.
+- **Qwen4 remains behind the 27B grafts** (46.3 vs 52.8-53.1). Two variables are still
+  confounded there: these Qwen4 bridges are static while the 27B reference rows carry the
+  dynamic gate, and the Qwen4 host runs in NF4.
+- Mixing coefficients of the ladder (sigmoid scalars initialised at 0.5) ended at
+  Q8 0.5060, Q10 0.5109, Q13 0.5164: monotonically favouring deeper injection, but only
+  ~1% away from the uniform start. Within one epoch the boundaries stay nearly
+  interchangeable in magnitude; the benefit comes from having four injection points, not
+  from a strongly asymmetric mixture.
+
+## Artifacts
+
+- `q4_q10_ep1.pt`, `q4_q13_ep1.pt` (335 MB each), `q4_q6_q8_q10_q13_bridges.pt` (1.34 GB,
+  four bridge state dicts plus `mix_logits` / `mix_current_weights`; reassembled from
+  `parts/q4_bridges.part-*` because a single 1.34 GB transfer fails on this link).
+- `q4_four_procrustes.pt` (Q6/Q8 initialisation), `eval_q4_{q10,q13,four}_core631.json`.
