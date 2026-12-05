@@ -75,10 +75,18 @@ the Qwen4 MoE only fits 40 GB in NF4, while the 27B reference rows were not NF4.
 | `q4_four_procrustes.pt` | 268,604,485 | `a2a46959be76284867b31c36a324506a` |
 
 `q4_q6_q8_q10_q13_bridges.pt` holds the four bridge state dicts plus `mix_logits` and
-`mix_current_weights` (4 x 268 MB + 4 x 67 MB, fp32). Transfers above roughly 1 GB fail on
-this Colab link, so it moves as 300 MB chunks and is reassembled with `cat`; the archive
-was verified as a readable zip afterwards. `eval_q4_{q10,q13,four}_core631.json` are the
-run summaries, `eval_q4_q10_core631.json.jsonl` the per-item journal.
+`mix_current_weights` (4 x 268 MB + 4 x 67 MB, fp32). `eval_q4_{q10,q13,four}_core631.json`
+are the run summaries, `eval_q4_q10_core631.json.jsonl` the per-item journal. The four
+checkpoints are published as assets of
+[Release `v0.2.0`](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.2.0) and
+carry the checksums above. `q4_four_procrustes.pt` is the ladder initialiser: regenerate it
+with `q4_procrustes.py` rather than downloading it.
 
-The A100 runtime ended on 2026-12-05 00:10 UTC (balance 2.70 compute units, no active
-assignments). Everything needed to reproduce these numbers is in the table above.
+Every Qwen4 run above used one 40 GB A100. The host is loaded in NF4, and its PLE table
+(38.15 GiB in BF16) is served from NVMe through an mmap'd on-disk table instead of being
+resident in memory: reproducing these runs needs that table on disk, not 40 GB of extra
+RAM. Everything needed to reproduce the numbers is in the table above.
+
+The next step on this host is on the write side of the graft — which host signal the bridge
+writes into, and through what gate. That variant is designed but not measured, so it is not
+reported here.
