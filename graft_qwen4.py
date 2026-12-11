@@ -36,23 +36,35 @@ from hyperconn_bridge import HyperConnStiefelBridge, guard_injection_layer, hc_g
 
 def load_host(model_path: str, quant: str = "int4", max_memory: str | None = None,
               attn_impl: str = "sdpa"):
+    """Load the frozen host. transformers>=5 takes a quantization_config, not the
+    retired load_in_4bit / quantization_method kwargs, and a host with a host-resident
+    PLE table needs the fp32-CPU-offload flag plus integer device keys in max_memory."""
+    import torch
     from transformers import AutoModelForCausalLM
 
-    kwargs = {"trust_remote_code": True, "torch_dtype": torch.bfloat16, "device_map": "auto"}
+    kwargs = {"trust_remote_code": True, "dtype": torch.bfloat16, "device_map": "auto"}
     if attn_impl:
         kwargs["attn_implementation"] = attn_impl
     if quant == "int4":
-        kwargs["quantization_method"] = "bitsandbytes"
-        kwargs["load_in_4bit"] = True
+        from transformers import BitsAndBytesConfig
+        qcfg = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_use_double_quant=True,
+            bnb_4bit_compute_dtype=torch.bfloat16,
+        )
+        qcfg.llm_int8_enable_fp32_cpu_offload = True
+        kwargs["quantization_config"] = qcfg
     elif quant != "none":
         raise ValueError(f"unknown quant {quant!r}")
     if max_memory:
-        kwargs["max_memory"] = json.loads(max_memory)
+        mm = json.loads(max_memory)
+        kwargs["max_memory"] = {(int(k) if str(k).isdigit() else k): v for k, v in mm.items()}
     t0 = time.time()
     model = AutoModelForCausalLM.from_pretrained(model_path, **kwargs)
     model.eval()
-    for p in model.parameters():
-        p.requires_grad_(False)
+    for pa in model.parameters():
+        pa.requires_grad_(False)
     print(f"host loaded in {time.time()-t0:.1f}s quant={quant}", flush=True)
     return model
 
@@ -86,7 +98,7 @@ def install_graft(model, ql: int, bridge: HyperConnStiefelBridge):
         return tuple(new_args), kwargs
 
     handle = layers[ql].register_forward_pre_hook(pre_hook, with_kwargs=True)
-    print(f"graft installed at decoder layer {ql} (bundle write, hc={hc_geometry(_cfg(layers[ql)])['hc'] if False else 'see config'})", flush=True)
+    print(f"graft installed at decoder layer {ql} (bundle write into the hc*hidden rows)", flush=True)
     return handle, layers
 
 
