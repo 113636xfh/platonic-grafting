@@ -6,3 +6,7 @@ AGENTS.md
 weights/*.pt
 results/**/*.pt
 *.bin
+
+# raw evaluation dumps (regenerable with eval_aut_benchmarks.py / free_gen_probe.py)
+results/q4_aut/sweep_*.json
+results/q4_aut/free_gen_probe_*.json
