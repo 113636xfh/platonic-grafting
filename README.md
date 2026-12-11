@@ -6,11 +6,23 @@ Using **multimodal auditory understanding** as our stress test, **Platonic Graft
 
 - **0% host weight updates & 0% text forgetting** — both backbones remain completely frozen.
 - **Beats the monolithic donor (`+10.3%`)** — grafted **`Qwen3.8-27B` (`1/3`, `12` donor layers)** reaches **`70.3%`** on strictly zero-overlap `MMAU` CORE (vs. **`60.0%`** native `36L` `Qwen2.5-Omni-3B`), and **`60.1%`** on 47-task `MMSU` with only `7` donor layers.
+- **The seam can be tiny and label-free** — on a sparse-MoE host, a `42.2 MB` temporal+groupwise-orthogonal bridge trained with **zero audio labels** (pure JEPA against the host's own text-side hidden states) reaches **`45.5%`** on `bench_600` (**`+2.8%`** over the in-run blind baseline) and **`59.5%`** `MMAU`, using **0–8 donor LLM layers** instead of `12`.
 
 ![Architecture Overview — Modular Split-Stream Grafting](assets/fig_overview.gif)
 
-**Full Research Writeup & Visual Diagnostics** (242-pair heatmap, `pos=0` attention sink analysis, Ridge vs. Orthogonal ablation, and modular outlook):  
-[**Can We Plug Capabilities Between Frozen LLMs? Grafting Hearing onto Text Models**](https://113636xfh.github.io/technical%20summary/platonic-grafting-capabilities-between-frozen-llms/)
+---
+
+## Documentation
+
+| Document | What is in it |
+| :-- | :-- |
+| **[docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md)** | The full technical record: method and notation, bridge families, write mechanisms into dense vs four-stream hyper-connection hosts, training objectives, all result tables, the **failure-mode register** (§6), reproduction requirements (§8), and open questions ranked by leverage. |
+| [docs/Q4_WRITE_GATE_SPEC.md](docs/Q4_WRITE_GATE_SPEC.md) | Specification of the graft write loci on `Qwen4-35B-A3B` (additive vs replace, frozen vs trainable 4-way gate), with the acceptance tests that pin it. |
+| [results/q4_aut/EXPERIMENT_LOG.md](results/q4_aut/EXPERIMENT_LOG.md) | Dated lab log (2026-12-07 → 2026-12-08): run-by-run table with metrics and checkpoint paths, `bench_600` result and inference-scale sweep tables, and the bug register as it happened. |
+| [results/q4/CORE631.md](results/q4/CORE631.md) | Sparse-MoE host run record on the `631`-item CORE suite. |
+| [Blog write-up](https://113636xfh.github.io/technical%20summary/platonic-grafting-capabilities-between-frozen-llms/) | Accessible narrative with the visual diagnostics (242-pair heatmap, `pos=0` sink analysis, Ridge vs Orthogonal). Start here if you are not implementing. |
+
+**Two benchmark suites, not interchangeable.** `CORE-631` scores unconstrained greedy generation, where a blind host scores `0.0%`. `bench_600` scores constrained 1-step A/B/C/D argmax, where a blind host already scores `42.7–45.2%`, so those rows are reported as `Δ` against an **in-run** blind baseline. Never compare an absolute `CORE-631` number with an absolute `bench_600` number.
 
 ---
 
@@ -22,6 +34,8 @@ Naive cross-model stitching fails on L0 embeddings (`AuT` frames sit `85°–88�
 1. **Mid-layer Audio Lane (`O06..O12`)**: Only audio frames traverse the frozen donor's early layers (`1/6`–`1/3`), pass through **one trainable orthogonal/Stiefel bridge** ($Q^\top Q=I$), and splice into causal RoPE positions inside the host.
 2. **Untouched Native Text Lane**: System prompts, `pos=0` attention sinks, `<think>\n\n</think>\n\n`, and generated tokens flow exclusively through the frozen host's own early layers—guaranteeing **0% text degradation**.
 3. **Causal Ordering (`Audio → Question`)**: Placing bridged audio tokens before the text question allows every question and option token to attend back to acoustic representations across all remaining frozen host layers.
+
+Seams are initialised in **closed form**: an orthogonal Procrustes SVD fitted on aligned *text* spans only, with no audio at all. That initialisation alone transfers — a `0`-audio graft scores `44.3%` on `bench_600` (`+0.1%` vs blind) — which is why we treat training as a `~22%` rotational correction on an inherited geometry rather than as the source of the capability.
 
 ---
 
@@ -51,6 +65,19 @@ At matched depth, the token-dynamic bridge and the static Stiefel bridge are **w
 
 **A sparse MoE host is a different regime, and two of our dense-host rules stop transferring there.** `Qwen4-35B-A3B` (`512` experts, `~3`B active, four-stream hyper-connections, PLE + QSA sparsity, frozen in NF4) takes the same donor slice and the same `1,179` examples. First, **depth stops helping**: the `1/4` and `1/3` single-bridge rows differ by `1.2` points on `631` items, inside the `~2`-point standard error of one run, so the monotone "deeper boundary is better" pattern from the dense hosts does not repeat. Second, **one seam is not enough**: writing the donor into four hyper-connection boundaries at once (learned per-boundary mix scalars, initialised at `0.5`, ending at `0.506` / `0.511` / `0.517`) reaches **`46.3%`** `Overall` and **`56.9%`** `MMAU`, and the gain lands where the single boundaries were weakest (`MMAU Speech` `+13.9` over the `1/4` row) instead of spreading evenly. The best sparse-host row still sits `6.5` points below the dense `27B` rows, and two variables remain confounded in that gap: these Qwen4 bridges are static while the reference rows carry the dynamic gate, and the Qwen4 host runs in NF4.
 
+### Small-donor + Pure JEPA on the sparse-MoE host (`bench_600`, `Δ` vs in-run blind)
+
+The `Qwen4` line was rebuilt around two constraints: a **small** seam and **no audio labels**. Best configuration — `TemporalGroupOrth` `2L d=512` (`8.95M`, `42.2 MB`, i.e. **32× smaller** than the `1.34 GB` bridges above), `Q6` four-stream replace + `Q8/Q10/Q13` add with a trainable 4-way write gate, pure-JEPA objective at host `L36 (−4)`, donor slice `O08`:
+
+| Configuration | Bridge | Donor LLM L | `bench_600` Overall (`Δ`) | `MMAU` (`Δ`) | `MMSU` (`Δ`) |
+| :-- | :--: | :--: | :--: | :--: | :--: |
+| **`O08` TGO 2L + Q6-replace + trainable gate @`0.5x`** | `42.2 MB` | `8` | **`45.5%` (`+2.8%`)** | **`59.5%` (`+5.5%`)** | `49.5%` (`+3.0%`) |
+| `O04` same recipe @`0.75x` | `42.2 MB` | `4` | `45.0%` (`+1.0%`) | `60.5%` (`+5.0%`) | `47.0%` (`−1.0%`) |
+| `AuT 0L` TGO 2L JEPA @`0.75x` | `42.2 MB` | **`0`** | `44.3%` (`+0.8%`) | `58.5%` (`+6.0%`) | `47.0%` (`−3.5%`) |
+| `O04` zero-audio Procrustes only @`0.75x` | `42.2 MB` | `4` | `44.3%` (`+0.1%`) | `55.0%` (`−1.5%`) | `50.0%` (`+1.5%`) |
+
+Two findings from this line are load-bearing and documented in [docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md) §5–§6: **pure JEPA strictly beats next-token SFT, replicated twice** (one gentle SFT epoch on an already well-aligned seam dropped `bench_600` from `44.2%` to `39.2%`), and **constrained multiple-choice scoring hid a real bug** that only true free-run generation exposed (additive `Q6` write leaving `L0..L5` placeholder residue).
+
 ---
 
 ## Repository Contents
@@ -59,9 +86,15 @@ At matched depth, the token-dynamic bridge and the static Stiefel bridge are **w
 - `graft_models.py` — Minimal Split-Stream forward utilities (`extract_donor_audio`, RoPE-gapped `run_host_prefix`, and `run_host_posterior`).
 - `train_split_graft.py` — End-to-end trainer (Procrustes pure-text fit → donor feature cache → frozen host SFT on the bridge alone).
 - `infer_graft.py` — Single-clip greedy inference demo.
-- `q4_multi.py`, `q4_procrustes.py`, `q4_train.py`, `q4_eval_core.py` — The sparse-MoE host path: grafts that read a frozen host's four-stream hyper-connection bundle and write back into it, multi-boundary ladder mixing with learned scalars, Procrustes initialisation against cached donor features, and the `631`-item CORE runner (left-padded generation batches plus a batch-invariance check before scoring).
-- `tests/test_hyperconn.py` — Graft invariants on a toy hyper-connection host.
-- [`results/`](results/) — Run records: `eval_27b_*_tokendyn_core631.json` for the dense hosts, and [`results/q4/`](results/q4/) for the sparse MoE host (run summaries, per-item journal, and [`results/q4/CORE631.md`](results/q4/CORE631.md)).
+- `graft_qwen4.py` — `Qwen4-35B-A3B` (`hc_count=4`) graft runner: treats the inter-layer residual state as a flat `4 × 2048` bundle, guards placement (PLE sits in decoder layer 1; QSA indexes every 4th token, so audio spans are kept 4-aligned), and writes the graft at a decoder-layer entry.
+- `q4_multi.py`, `q4_procrustes.py`, `q4_train.py`, `q4_eval_core.py`, `q4_eval_all.py` — The sparse-MoE host path: multi-boundary static graft (four Stiefel bridges fitted jointly, ladder write with one learned scalar per boundary, audio rows identity-skipped below the first boundary), Procrustes initialisation against cached donor features, seam training, and the `631`-item CORE runners (left-padded generation batches plus a batch-invariance check before scoring).
+- `hyperconn_bridge.py` — Four-stream (hyper-connection) bridge classes and placement guards. The companion helper that reuses the host's own frozen 4-way `block_inject` gate (zero-bundle fallback) is part of the write-gate work still in progress and is not in this snapshot; the design and its CPU acceptance criteria are in [docs/Q4_WRITE_GATE_SPEC.md](docs/Q4_WRITE_GATE_SPEC.md).
+- `temporal_group_bridge.py` — `TemporalGroupOrth`: shared per-clip temporal context mixer + groupwise orthogonal rotation (`8.95M` params / `42.2 MB` at `2L d=512`).
+- `ple_disk_table.py`, `q4_nf4_experts.py` — Disk-resident PLE n-gram table (the `~38 GiB` embedding does not fit in host RAM on a 40 GB VM) and NF4 expert storage that still yields routed input gradients.
+- `tests/test_hyperconn.py` — CPU acceptance tests: seam invariants, write loci, and frozen-gate routing.
+- **Not in this snapshot yet:** the small-donor drivers (donor feature extraction, the text-only Procrustes fit, pure-JEPA and joint-objective training, `bench_600` constrained scoring with its inference-scale sweep, and the free-generation probe). Their **run records** are committed under [`results/q4_aut/`](results/q4_aut/), and [docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md) §6 documents the failure modes they exposed. The multi-GPU training infrastructure behind the 35B-host runs is outside this repository.
+- [`docs/`](docs/) — Technical report, write-gate spec (see [Documentation](#documentation) above).
+- [`results/`](results/) — Run records: `eval_27b_*_tokendyn_core631.json` for the dense hosts, [`results/q4/`](results/q4/) for the sparse-MoE CORE host, and [`results/q4_aut/`](results/q4_aut/) for the small-donor line (dated experiment log).
 - [`weights/`](weights/README.md) — Instructions & links for downloading our pretrained `2B` (`48.9 MB`) and `27B` (`220.1 MB`) bridge checkpoints from [Release `v0.1.0`](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.1.0), and the `Qwen4-35B-A3B` bridges (`335 MB` x2, `1.34 GB`) from [Release `v0.2.0`](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.2.0).
 
 ---
@@ -116,10 +149,13 @@ python train_split_graft.py \
   --out weights/q38_27b_1_3_custom.pt
 ```
 
+### 4. Sparse-MoE host (`Qwen4-35B-A3B`)
+Start from [`docs/TECHNICAL_REPORT.md`](docs/TECHNICAL_REPORT.md) §8.2 for the stage order (donor extraction → text-only Procrustes initialisation → pure-JEPA seam training → `CORE-631` / `bench_600` / free-generation scoring) and §8.4 for the measurement discipline required to reproduce the numbers (in-run blind baseline, left-padded generation, logged injection scale `s`, three-way scoring).
+
 ---
 
 ## Acknowledgements & License
 
-Inspired by **The Platonic Representation Hypothesis** (Huh et al., 2024), **Plato's Key** (Cheng et al., Stanford Hazy Research, 2026), and Jackie (`@latakian_`, Dec 2026). Full experimental analysis and discussion: [113636xfh.github.io](https://113636xfh.github.io/technical%20summary/platonic-grafting-capabilities-between-frozen-llms/).
+Inspired by **The Platonic Representation Hypothesis** (Huh et al., 2024), **Plato's Key** (Cheng et al., Stanford Hazy Research, 2026), and Jackie (`@latakian_`, Dec 2026). Narrative write-up with figures: [113636xfh.github.io](https://113636xfh.github.io/technical%20summary/platonic-grafting-capabilities-between-frozen-llms/); full technical record: [docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md).
 
 Released under the [MIT License](LICENSE).
