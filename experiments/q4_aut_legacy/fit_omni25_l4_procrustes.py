@@ -89,7 +89,7 @@ def aligned_token_pairs(o_offsets, q_offsets):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tokenizer", default="/mnt/ssd2/models/Qwen4-35B-A3B-NVFP4/tokenizer-compat")
-    ap.add_argument("--strata_exe", default="/home/xfh/strata/Strata-vjp-merged/build-q4lite/strata")
+    ap.add_argument("--strata_exe", default="/srv/strata/bin/strata")
     ap.add_argument("--gpus", default="0,1,2")
     ap.add_argument("--sites", default="6,8,10,13")
     ap.add_argument("--out", default="/mnt/hdd2/Small-audio_encoder/cache/platonic_omni25_l4/q4_omni25_l4_procrustes_0shot.pt")

@@ -11,7 +11,7 @@ def metrics(a,b):
 try:
     assert (R/'plan.json').read_bytes()==(R/'repeat_plan.json').read_bytes()
     pid=cl.proc.pid
-    assert Path(f'/proc/{pid}/exe').resolve()==Path('/home/xfh/pg_text_dec15/replay')
+    assert Path(f'/proc/{pid}/exe').resolve()==Path('/srv/pg/work/replay')
     def spread():
         for t in Path(f'/proc/{pid}/task').iterdir():
             try:

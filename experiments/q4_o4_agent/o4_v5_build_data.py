@@ -30,7 +30,7 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, "/home/xfh/o4_agent_pilot")
+sys.path.insert(0, "/srv/pg/pilot")
 from o4_agent_build_data import OUT_DIR, _wav_duration, _write_wav, load_wav_16k
 from o4_v3_build_data import SF_ROOT, call_qwen4, fix_schema, format_qwen4_assistant_target
 from o4_v4_build_data import AUD_MANIFEST_PATH, V4_DIR, _clean_text, extract_audio_tower_cache
@@ -214,7 +214,7 @@ def build_fresh_antiforget_2000() -> list[dict]:
     if not fresh_json.is_file():
         helper.write_text(
             """import io, json, pathlib, random, wave, numpy as np, pyarrow.parquet as pq
-out_dir = pathlib.Path("/home/xfh/o4_agent_pilot/v5_data/fresh_real_wavs")
+out_dir = pathlib.Path("/srv/pg/pilot/v5_data/fresh_real_wavs")
 out_dir.mkdir(parents=True, exist_ok=True)
 rng = random.Random(20261226)
 items = []
@@ -304,12 +304,12 @@ if sp.is_file():
         cnt += 1
         if cnt >= 500: break
 
-pathlib.Path("/home/xfh/o4_agent_pilot/v5_data/v5_fresh_disf_slurp.json").write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
+pathlib.Path("/srv/pg/pilot/v5_data/v5_fresh_disf_slurp.json").write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
 print(f"[v5 fresh real] unpacked {len(items)} items (disf+slurp)")
 """,
             encoding="utf-8",
         )
-        subprocess.run(["/home/xfh/.venv/bin/python3", str(helper)], check=True)
+        subprocess.run(["python3", str(helper)], check=True)
     # A different filename can point to the identical source clip.
     import hashlib
     import wave

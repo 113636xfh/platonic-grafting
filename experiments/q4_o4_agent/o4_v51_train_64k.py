@@ -25,8 +25,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-sys.path.insert(0, "/home/xfh/pg_text_dec15")
-sys.path.insert(0, "/home/xfh/o4_agent_pilot")
+sys.path.insert(0, "/srv/pg/work")
+sys.path.insert(0, "/srv/pg/pilot")
 
 from o4_agent_train_eval import (
     PILOT_DIR,
@@ -192,7 +192,7 @@ def load_short_anchors(tower_cache: dict, max_n: int = 800) -> list[list[dict]]:
 
 
 def main():
-    os.chdir("/home/xfh/pg_text_dec15")
+    os.chdir("/srv/pg/work")
     torch.manual_seed(20261229)
     tower_cache = torch.load(V51_DIR / "o4_v51_tower_preproj.pt", map_location="cpu", weights_only=False)
     long_seqs = build_long_codex_sequences(tower_cache)

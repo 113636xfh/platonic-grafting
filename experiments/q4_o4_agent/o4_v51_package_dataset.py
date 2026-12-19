@@ -20,12 +20,12 @@ from collections import Counter
 from pathlib import Path
 
 import numpy as np
-sys.path.append("/home/xfh/.venv/lib/python3.12/site-packages")
+# (the original run used a private venv's site-packages; use your own environment)
 import pyarrow.parquet as pq
 import soundfile as sf
 from scipy.signal import resample_poly
 
-sys.path.insert(0, "/home/xfh/o4_agent_pilot")
+sys.path.insert(0, "/srv/pg/pilot")
 from o4_agent_build_data import OUT_DIR, _write_wav
 from o4_v4_build_data import extract_audio_tower_cache
 from o4_v5_build_combined import pcm_f32_sha256, validate_sft_target
@@ -61,7 +61,7 @@ def build_mmau_and_v4_bans() -> tuple[set[str], set[str], set[str]]:
                     except Exception:
                         pass
     # Index ALL MMAU test-mini clips (normalized to 16k mono float32)
-    for sp in sorted(glob.glob("/home/xfh/audio_benchmarks/MMAU/data/test_mini-*.parquet")):
+    for sp in sorted(glob.glob("/srv/pg/bench/MMAU/data/test_mini-*.parquet")):
         col = pq.read_table(sp, columns=["audio"], use_threads=False)["audio"]
         for i in range(len(col)):
             raw = col[i].as_py().get("bytes")

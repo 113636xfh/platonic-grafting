@@ -25,12 +25,12 @@ from pathlib import Path
 import numpy as np
 import torch
 
-sys.path.insert(0, "/home/xfh/o4_agent_pilot")
+sys.path.insert(0, "/srv/pg/pilot")
 from o4_agent_build_data import QWEN4_MODEL, QWEN4_URL, SYS_PROMPT, TOOLS, render_qwen4_tool_calls
 
 O4_11K_PATH = Path("/mnt/hdd2/Small-audio_encoder/cache/platonic_omni25_l4/omni25_l4_train_11k.pt")
-AUD_MANIFEST_PATH = Path("/home/xfh/pg_text_dec15/aud_manifest.npz")
-OUT_PATH = Path("/home/xfh/o4_agent_pilot/agent_audio_analysis_long_cot.json")
+AUD_MANIFEST_PATH = Path("/srv/pg/work/aud_manifest.npz")
+OUT_PATH = Path("/srv/pg/pilot/agent_audio_analysis_long_cot.json")
 
 LEAK_PATTERNS = [
     r"provided transcript",

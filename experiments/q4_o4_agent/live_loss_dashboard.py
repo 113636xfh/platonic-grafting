@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import http.server
 import json
+import os
 import re
 import socketserver
 import sys
@@ -16,7 +17,7 @@ from pathlib import Path
 LOG_PATH = Path(
     sys.argv[1]
     if len(sys.argv) > 1
-    else r"C:\Users\LittleSatellite233\.gemini\antigravity-cli\brain\ccf5d8b7-5d86-4bb2-a95e-0962da9eb326\.system_generated\tasks\task-866.log"
+    else os.environ.get("PG_TRAIN_LOG", "task-866.log")
 )
 PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 8765
 
@@ -262,7 +263,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 def main():
     # Also write a static HTML snapshot to results folder
-    snap = Path(r"D:\01-R&D\platonic-grafting\results\q4_o4_agent\v3_live_loss.html")
+    snap = Path(__file__).resolve().parents[2] / "results" / "q4_o4_agent" / "v3_live_loss.html"
     snap.write_text(
         HTML_TEMPLATE.replace("__EMBEDDED_JSON__", json.dumps(parse_log(), ensure_ascii=False)),
         encoding="utf-8",

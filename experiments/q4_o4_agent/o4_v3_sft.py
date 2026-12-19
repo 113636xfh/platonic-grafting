@@ -27,8 +27,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-sys.path.insert(0, "/home/xfh/pg_text_dec15")
-sys.path.insert(0, "/home/xfh/o4_agent_pilot")
+sys.path.insert(0, "/srv/pg/work")
+sys.path.insert(0, "/srv/pg/pilot")
 
 from o4_agent_inc_sft import item_len, make_packed_batches, pack_batch_multiturn, start_3k
 from o4_agent_train_eval import (
@@ -319,7 +319,7 @@ def export_bundle(bp, model: O4AgentBridge, ck, out_path: Path):
 
 
 def main():
-    os.chdir("/home/xfh/pg_text_dec15")
+    os.chdir("/srv/pg/work")
     torch.manual_seed(20261217)
     items = build_v3_balanced_items()
     ep1_batches = make_packed_batches(items, max_toks=2950, seed=20261217)

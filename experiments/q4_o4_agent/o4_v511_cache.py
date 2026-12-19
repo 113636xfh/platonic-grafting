@@ -1,6 +1,6 @@
 import json,os,time,sys,hashlib,numpy as np
 from pathlib import Path
-sys.path.append('/home/xfh/.venv/lib/python3.12/site-packages')
+# (the original run used a private venv's site-packages; use your own environment)
 from o4_agent_build_data import OMNI_DIR,load_wav_16k
 def extract_audio_tower_cache(all_items: list[dict], out_pt: Path) -> None:
     import gguf

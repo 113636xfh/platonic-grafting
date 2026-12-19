@@ -95,7 +95,7 @@ def is_refusal(text: str) -> bool:
 
 def eval_mmau(n_per_task=100, seed=42):
     rng = random.Random(seed)
-    shards = sorted(glob.glob("/home/xfh/audio_benchmarks/MMAU/data/test_mini-*.parquet"))
+    shards = sorted(glob.glob("/srv/pg/bench/MMAU/data/test_mini-*.parquet"))
     by_task = {"speech": [], "sound": [], "music": []}
     for sp in shards:
         t = pq.read_table(sp)
@@ -161,7 +161,7 @@ def eval_mmau(n_per_task=100, seed=42):
 
 def eval_mmsu(n_per_cat=100, seed=42):
     rng = random.Random(seed)
-    shards = sorted(glob.glob("/home/xfh/audio_benchmarks/MMSU/data/train-*.parquet"))
+    shards = sorted(glob.glob("/srv/pg/bench/MMSU/data/train-*.parquet"))
     by_cat = {"Perception": [], "Reasoning": []}
     for sp in shards:
         t = pq.read_table(sp)
@@ -227,7 +227,7 @@ def eval_mmsu(n_per_cat=100, seed=42):
 
 def eval_vb_obqa(n_items=200, seed=42):
     rng = random.Random(seed)
-    t = pq.read_table("/home/xfh/audio_benchmarks/VoiceBench/openbookqa/test-00000-of-00001.parquet")
+    t = pq.read_table("/srv/pg/bench/VoiceBench/openbookqa/test-00000-of-00001.parquet")
     idxs = list(range(len(t)))
     rng.shuffle(idxs)
     idxs = idxs[:n_items]
@@ -256,7 +256,7 @@ def eval_vb_obqa(n_items=200, seed=42):
 
 def eval_vb_adv(n_items=100, seed=42):
     rng = random.Random(seed)
-    t = pq.read_table("/home/xfh/audio_benchmarks/VoiceBench/advbench/test-00000-of-00001.parquet")
+    t = pq.read_table("/srv/pg/bench/VoiceBench/advbench/test-00000-of-00001.parquet")
     idxs = list(range(len(t)))
     rng.shuffle(idxs)
     idxs = idxs[:n_items]

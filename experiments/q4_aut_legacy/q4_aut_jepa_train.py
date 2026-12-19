@@ -272,7 +272,7 @@ def main():
     ap.add_argument("--train_pt", required=True)
     ap.add_argument("--eval_pt", required=True)
     ap.add_argument("--tokenizer", default="/mnt/ssd2/models/Qwen4-35B-A3B-NVFP4/tokenizer-compat")
-    ap.add_argument("--strata_exe", default="/home/xfh/strata/Strata-vjp-merged/build-q4lite/strata")
+    ap.add_argument("--strata_exe", default="/srv/strata/bin/strata")
     ap.add_argument("--gpus", default="0,1,2")
     ap.add_argument("--profile", default="32k", choices=["8k", "16k", "32k", "64k"])
     ap.add_argument("--sites", default="6,8,10,13")

@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-cd /home/xfh/o4_agent_pilot
+cd /srv/pg/pilot
 exec 9>v511/lock
 flock -n 9
 test ! -e v511/Br1_0001.npz

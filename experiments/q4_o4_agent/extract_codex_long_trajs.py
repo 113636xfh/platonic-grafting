@@ -8,11 +8,12 @@ Strictly excludes the 01a27842 audio-audit thread and scrubs potential secrets/t
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 
-SESS_ROOT = Path(r"C:\Users\LittleSatellite233\.codex\sessions")
-OUT_PATH = Path(r"D:\01-R&D\platonic-grafting\results\q4_o4_agent\v51_long_codex_trajs.json")
+SESS_ROOT = Path(os.environ.get("CODEX_SESS_ROOT", str(Path.home() / ".codex" / "sessions")))
+OUT_PATH = Path(__file__).resolve().parents[2] / "results" / "q4_o4_agent" / "v51_long_codex_trajs.json"
 
 SECRET_RE = re.compile(
     r"(?:sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|hf_[A-Za-z0-9]{20,}|Bearer\s+[A-Za-z0-9._-]{16,}|password\s*[:=]\s*\S+)",

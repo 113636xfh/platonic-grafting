@@ -1,8 +1,8 @@
 """Short isolated adaptation using Stage 2 model and analytical VJP, Qwen4 native templating."""
 import os,sys,json,random,hashlib,time,math,tempfile,subprocess
 from pathlib import Path
-sys.path.append('/home/xfh/.venv/lib/python3.12/site-packages')
-sys.path.insert(0,'/home/xfh/o4_agent_pilot/stage12')
+# (the original run used a private venv's site-packages; use your own environment)
+sys.path.insert(0,'/srv/pg/pilot/stage12')
 import stage2_timbre_sft_grpo as s
 from o4_v511_data import render,marker,msg,size,validate_sft_target
 from q4_audio_direct import enc,pad,tensor,DEFAULT_LM_HEAD_ST,load_lm_head
@@ -45,7 +45,7 @@ def build():
     print('plan',len(batches),sum(map(len,batches)),len(pre),len(suf),flush=True)
     (R/'plan.json').write_text(json.dumps([[x['id'] for x in b] for b in batches]))
     return batches
-os.chdir('/home/xfh/pg_text_dec15')
+os.chdir('/srv/pg/work')
 assert sha(base)=='4a10b3a1bc0dcabcef886c2a3c7377dc8498aeed912c06d0ea95cd468de8afe1'
 assert not list(R.glob('pilot_*.npz'))
 torch.cuda.set_device(0)

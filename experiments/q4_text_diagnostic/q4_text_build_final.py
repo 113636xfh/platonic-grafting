@@ -3,8 +3,8 @@
 from pathlib import Path
 import shlex, subprocess
 
-base = Path.home() / "strata/Strata-vjp-merged"
-build = base / "build-q4lite"
+base = Path.home() / "strata/Strata"
+build = base / "build"
 src = base / "engine/src/prefill/vjp_moe.cu"
 commands = subprocess.check_output(
     ["ninja", "-t", "commands", "strata"], cwd=build, text=True

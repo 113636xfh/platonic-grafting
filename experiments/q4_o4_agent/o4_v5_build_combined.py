@@ -31,7 +31,7 @@ import numpy as np
 import soundfile as sf
 import torch
 
-sys.path.insert(0, "/home/xfh/o4_agent_pilot")
+sys.path.insert(0, "/srv/pg/pilot")
 from o4_agent_build_data import (
     NOISE_DIR,
     OMNI_DIR,

@@ -9,9 +9,9 @@ def match(s,r):return bool(re.search(r,s,re.I))
 def check(s,p):return all(match(s,r) for r in p.split(';'))
 rules={
 3:'git status;git log;3',10:r'\b(ss|netstat|lsof)\b',13:'/tmp;du|find;sort;5',
-33:'nvidia-smi|temperature.*power',35:'/home/xfh/breeze-tts-2/models;ls|du|stat',37:'/mnt/hdd2;mount|findmnt|lsblk|df',
-44:'cot_train.log;30',47:'q4_text_engine.py',50:'full_train_resume.log;25',61:'/home/xfh/breeze-tts-2/guard-q8.py',62:'/mnt/ssd2/five_stream/cot_train.log;30',66:'jepa_11k_32k.log;40',
-84:'fused_bridge;pg_text_dec15',86:'omni25_l4;platonic_aut',88:'SVE1;serve',95:'grad_forward;/home/xfh/pg_text_dec15',96:'Procrustes;/mnt/ssd2/platonic_aut',104:'SVE1;serve',
+33:'nvidia-smi|temperature.*power',35:'/srv/pg/tts/models;ls|du|stat',37:'/mnt/hdd2;mount|findmnt|lsblk|df',
+44:'cot_train.log;30',47:'q4_text_engine.py',50:'full_train_resume.log;25',61:'/srv/pg/tts/guard-q8.py',62:'/mnt/ssd2/five_stream/cot_train.log;30',66:'jepa_11k_32k.log;40',
+84:'fused_bridge;pg_text_dec15',86:'omni25_l4;platonic_aut',88:'SVE1;serve',95:'grad_forward;/srv/pg/work',96:'Procrustes;/mnt/ssd2/platonic_aut',104:'SVE1;serve',
 111:'明日会议;三点|3点|15:00|3:00;语音;agent',113:'清理临时文件;/tmp;缓存',120:'软.*token.*初始;中性;转写',130:'gpu policy;8100;training;0|zero;1|one;2|two;3|three',133:'latency goal;500|five hundred;first token|ttft;audio',138:'tts benchmark;breeze;throughput;two|2',
 140:r'qwen;2\.5;omni;3b;帧|frame;采样|sampl',144:'whisper;aut;采样|sampl',161:'ggml;q8_0;block;bit|bpw',164:'qwen3;coder;xml;tool',
 172:'whisper-cache-cleaner;restart',173:'failover-proxy;status',180:'breeze-tts;status',186:'nginx;status',

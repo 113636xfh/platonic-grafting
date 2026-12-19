@@ -15,14 +15,14 @@ modules = {
 remote = """
 import os,sys,importlib.util,hashlib,base64,zlib,json,pathlib
 os.environ['CUDA_DEVICE_ORDER']='PCI_BUS_ID'
-os.chdir('/home/xfh/strata/Strata/terminal')
+os.chdir('/srv/strata/Strata/terminal')
 sys.path.insert(0,os.getcwd())
-p=pathlib.Path('/home/xfh/o4_agent_pilot/review_fixed.json')
+p=pathlib.Path('/srv/pg/pilot/review_fixed.json')
 cfg=json.loads(p.read_text())
 assert cfg['gpu']==[1,2] and cfg['audio']['device']=='cuda:3' and cfg['log']=='/dev/stderr'
 assert hashlib.sha256(pathlib.Path(cfg['audio']['adapter']).read_bytes()).hexdigest()=='97df589590c14f541d457f471eecbf0a2055c33f1ab4eef6e665b79aee40bebe'
 print('expanded',os.getpid(),hashlib.sha256(p.read_bytes()).hexdigest())
-sys.path.append('/home/xfh/.venv/lib/python3.12/site-packages')
+# (the original run used a private venv's site-packages; use your own environment)
 import soundfile
 sys.path.pop()
 assert soundfile.__version__=='0.14.0'

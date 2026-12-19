@@ -287,7 +287,7 @@ def eval_full(cl, head, model, test_rows, tag):
 
 
 def main():
-    os.chdir("/home/xfh/pg_text_dec15")
+    os.chdir("/srv/pg/work")
     bundles = fit_ridge_bridges((4, 8))
     head = load_lm_head(DEFAULT_LM_HEAD_ST, "cuda")
     cl = start()

@@ -25,7 +25,7 @@ import numpy as np
 
 URL = "http://127.0.0.1:8105/v1/chat/completions"
 MODEL = "qwen4-35b-a3b-o4-audio-agent"
-PILOT_DIR = pathlib.Path("/home/xfh/o4_agent_pilot")
+PILOT_DIR = pathlib.Path("/srv/pg/pilot")
 SF_ROOT = pathlib.Path("/mnt/hdd2/Small-audio_encoder/downloads/audio_agent_bench/FunAudioLLM__SpeechFCEval")
 
 
@@ -241,7 +241,7 @@ def main():
     print(f"[3/5 noise10] false_tool={noise_false}/10 ({time.time()-t0:.1f}s)", flush=True)
 
     # 4. 96 Held-Out L2-ARCTIC Free-Gen ASR (locate wavs from omni25_l4_train_11k.pt or l2_parsed)
-    aud_m = np.load("/home/xfh/pg_text_dec15/aud_manifest.npz")
+    aud_m = np.load("/srv/pg/work/aud_manifest.npz")
     l2_ids = list(aud_m["ids"])
     l2_txt = list(aud_m["txt"])
     l2_errs, l2_words, l2_exact, l2_found = 0, 0, 0, 0

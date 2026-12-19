@@ -33,7 +33,7 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, "/home/xfh/o4_agent_pilot")
+sys.path.insert(0, "/srv/pg/pilot")
 from o4_agent_build_data import (
     NOISE_DIR,
     OUT_DIR,
@@ -128,10 +128,10 @@ def format_qwen4_assistant_target(msg: dict, include_think: bool = True) -> str:
 # ---------------------------------------------------------------------------
 def build_hard_slot_specs(seed: int = 301) -> list[dict]:
     rng = random.Random(seed)
-    dirs = ["/tmp/cache", "/var/log/nginx", "/home/xfh/o4_agent_pilot", "/mnt/hdd2/models", "/etc/systemd/system", "/opt/strata/bin", "/srv/data/v3"]
+    dirs = ["/tmp/cache", "/var/log/nginx", "/srv/pg/pilot", "/mnt/hdd2/models", "/etc/systemd/system", "/opt/strata/bin", "/srv/data/v3"]
     files = ["run_5.py", "config_v2.yaml", "server_8105.log", "model_q4.gguf", "metrics_2026.json", "train_ep3.pt", "proxy_8106.py", "schema_v4.sql"]
     ports = [8080, 8100, 8105, 8106, 8141, 5432, 6379, 9090, 3000, 443]
-    ips = ["192.168.2.15", "192.168.2.116", "10.0.4.28", "127.0.0.1", "172.16.8.91"]
+    ips = ["10.42.7.15", "10.42.7.116", "10.42.9.28", "127.0.0.1", "10.42.11.91"]
     nums = ["0.00015", "3.1415", "4096", "512", "18", "32", "256", "97.5", "0.94", "1536", "7.8", "68"]
     flags = ["--max-tokens 1536", "--lr 1.5e-4", "--gpu 1,2", "--batch-size 16", "--port 8105", "--workers 1", "--beta 0.1"]
 
