@@ -1,11 +1,14 @@
-# Platonic Grafting: Plugging Capabilities Between Frozen LLMs
+# Platonic Grafting: Cross-Model Knowledge Transfer and Model Stitching via Representation Alignment
 
 > **Can we transplant a working capability from one frozen neural network into another with minimal training—instead of retraining monolithic models from scratch for every new skill?**
+
+> **Status: experimental research prototype.** The best number we have ever measured per benchmark, and the three gaps that stop those numbers being read as a specification, are in **[STATUS.md](STATUS.md)** ([中文](STATUS.zh.md)).
 
 Using **multimodal auditory understanding** as our stress test, **Platonic Grafting** transplants the early **`1/6`–`1/3`** layers of a frozen audio Self-Attention model (**`Qwen2.5-Omni-3B`**, `d=2048`, vocab `151,936`) onto completely frozen, audio-blind **Gated DeltaNet** text LLMs (**`Qwen3.5-2B`** `d=2048` and **`Qwen3.8-27B`** `64L, d=5120`, vocab `248,320`) using **one orthogonal / Stiefel matrix** ($y = s(x-\mu_x)Q+\mu_y$, $Q^\top Q=I$) and **`1,179` training examples**.
 
 - **0% host weight updates & 0% text forgetting** — both backbones remain completely frozen.
 - **Beats the monolithic donor (`+10.3%`)** — grafted **`Qwen3.8-27B` (`1/3`, `12` donor layers)** reaches **`70.3%`** on strictly zero-overlap `MMAU` CORE (vs. **`60.0%`** native `36L` `Qwen2.5-Omni-3B`), and **`60.1%`** on 47-task `MMSU` with only `7` donor layers.
+- **Live `Qwen4-35B-A3B` Voice-Agent with `O4` (`0.94 GB` Q8) & `0.51M` trainable params (2026-12-15)** — moving injection from `Q6 → Q2` and adding `18` learned modality-boundary soft tokens + a `Rank-32` bridge delta unlocks **unconstrained free-generation ASR (`10.3%` WER, `51/96` exact match, `96/96` ended)** and **live OpenAI `input_audio` tool calling (`75.0%` unseen-speaker noisy/stuttered tool match, `97.5%` valid `<think>` CoT, `0/15` voice prompt injection, `0/10` noise hallucination)** via Strata `SVE3`, with **zero modification to `Qwen4-35B`**.
 - **The seam can be tiny and label-free** — on a sparse-MoE host, a `42.2 MB` temporal+groupwise-orthogonal bridge trained with **zero audio labels** (pure JEPA against the host's own text-side hidden states) reaches **`45.5%`** on `bench_600` (**`+2.8%`** over the in-run blind baseline) and **`59.5%`** `MMAU`, using **0–8 donor LLM layers** instead of `12`.
 
 ![Architecture Overview — Modular Split-Stream Grafting](assets/fig_overview.gif)
@@ -18,6 +21,9 @@ Using **multimodal auditory understanding** as our stress test, **Platonic Graft
 | :-- | :-- |
 | **[docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md)** | The full technical record: method and notation, bridge families, write mechanisms into dense vs four-stream hyper-connection hosts, training objectives, all result tables, the **failure-mode register** (§6), reproduction requirements (§8), and open questions ranked by leverage. |
 | [docs/Q4_WRITE_GATE_SPEC.md](docs/Q4_WRITE_GATE_SPEC.md) | Specification of the graft write loci on `Qwen4-35B-A3B` (additive vs replace, frozen vs trainable 4-way gate), with the acceptance tests that pin it. |
+| **[STATUS.md](STATUS.md)** | **Read first.** Best measured result per benchmark (voice-agent line and graft line), the three biggest gaps (narrow synthetic data coverage, safety not use-grade, evidence hygiene), and which claims we consider solid. [中文](STATUS.zh.md). |
+| **[results/q4_o4_agent/AUDIO_AGENT_20261219.md](results/q4_o4_agent/AUDIO_AGENT_20261219.md)** | **Latest (2026-12-17 → 12-19)**: the paired multi-voice Breeze suite and its synthesis/admission funnel, the `32`-step adapter update (`128 → 148/152`, McNemar `p ≈ 1.1e-5`), the standalone C++/CUDA `WAV → SVE3` encoder (`1.93 GB` F16, whole-clip cosine `0.999983` vs PyTorch FP32), the `39.8×` encoder speedup (`95 ms` for a `6.62 s` clip), the `200`-item port regression, and the two reinforcement experiments on the no-tool misfire. |
+| 2026-12-15 audio-Agent log (`Q6 → Q2` root cause, `18`-soft-token free generation, `O4`/`O8`/`O12` compression ablation, `56`-min noisy/stuttered SFT) | Summarised in the row above. Dated internal logs for the audio-agent line stay out of git because they hard-code our host layout; the published record is machine-independent. |
 | [results/q4_aut/EXPERIMENT_LOG.md](results/q4_aut/EXPERIMENT_LOG.md) | Dated lab log (2026-12-07 → 2026-12-08): run-by-run table with metrics and checkpoint paths, `bench_600` result and inference-scale sweep tables, and the bug register as it happened. |
 | [results/q4/CORE631.md](results/q4/CORE631.md) | Sparse-MoE host run record on the `631`-item CORE suite. |
 | [Blog write-up](https://113636xfh.github.io/technical%20summary/platonic-grafting-capabilities-between-frozen-llms/) | Accessible narrative with the visual diagnostics (242-pair heatmap, `pos=0` sink analysis, Ridge vs Orthogonal). Start here if you are not implementing. |
@@ -78,6 +84,20 @@ The `Qwen4` line was rebuilt around two constraints: a **small** seam and **no a
 
 Two findings from this line are load-bearing and documented in [docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md) §5–§6: **pure JEPA strictly beats next-token SFT, replicated twice** (one gentle SFT epoch on an already well-aligned seam dropped `bench_600` from `44.2%` to `39.2%`), and **constrained multiple-choice scoring hid a real bug** that only true free-run generation exposed (additive `Q6` write leaving `L0..L5` placeholder residue).
 
+### Latest Breakthrough (2026-12-15): `Qwen4-35B` `Q2` Boundary Soft Tokens + `O4` Live Voice-Agent (`SVE3`)
+
+Moving the 4-stream HC replacement from `Q6` to **`Q2`** and wrapping uncompressed **`Qwen2.5-Omni-3B O4`** (`0.94 GB` Q8, `-39.6%` smaller than `O12`) audio frames with **18 learned boundary soft tokens** + a **`0.51M`-param** bridge delta (`Rank-32` + zero-init depthwise `Conv1d`) unlocked unconstrained free generation and native Qwen4 Agent tool calling (`<think>` + XML `<tool_call>`), trained in **56.1 min** with **0 host weights updated**:
+
+| Evaluation Suite | Metric | `O4` Voice-Agent (`0.51M` params) | Notes |
+|---|---:|---:|---|
+| **96 Held-Out L2-ARCTIC Free-Gen ASR** | Exact / **WER ↓** | **`51/96 (53.1%)` / `10.3%`** | `96/96` ended (beats `O12` 32-step `17.7%` WER) |
+| **40 Unseen-Speaker Noisy/Stuttered Commands** | Tool Match / `<think>` CoT | **`30/40 (75.0%)` / `39/40 (97.5%)`** | Cloned Breeze-TTS-2 voices + electrical hum + ambient noise |
+| **15 Same-Audio Disambiguation Pairs** | False `<tool_call>` ↓ | **`0/15 (0.0%)`** | No tool calls in these 15 trials |
+| **10 Pure Noise / Electrical Hum Clips** | False `<tool_call>` ↓ | **`0/10 (0.0%)`** | Zero hallucinated tool calls |
+| **Live Strata `SVE3` OpenAI API** | End-to-end latency | **`1.5–3.9s`** | `1,141 tok/s` prefill, `76–82 tok/s` decode, text regression pending |
+
+Full details, training curve, and live API transcripts: [results/q4_o4_agent/AUDIO_AGENT_20261219.md](results/q4_o4_agent/AUDIO_AGENT_20261219.md). The `2026-12-19` native-encoder path replaced the PyTorch audio process: `95 ms` median encode of a `6.62 s` clip on a V100 and `643 ms` end-to-end for a short answer, with `0` host weights changed.
+
 ---
 
 ## Repository Contents
@@ -90,11 +110,17 @@ Two findings from this line are load-bearing and documented in [docs/TECHNICAL_R
 - `q4_multi.py`, `q4_procrustes.py`, `q4_train.py`, `q4_eval_core.py`, `q4_eval_all.py` — The sparse-MoE host path: multi-boundary static graft (four Stiefel bridges fitted jointly, ladder write with one learned scalar per boundary, audio rows identity-skipped below the first boundary), Procrustes initialisation against cached donor features, seam training, and the `631`-item CORE runners (left-padded generation batches plus a batch-invariance check before scoring).
 - `hyperconn_bridge.py` — Four-stream (hyper-connection) bridge classes and placement guards. The companion helper that reuses the host's own frozen 4-way `block_inject` gate (zero-bundle fallback) is part of the write-gate work still in progress and is not in this snapshot; the design and its CPU acceptance criteria are in [docs/Q4_WRITE_GATE_SPEC.md](docs/Q4_WRITE_GATE_SPEC.md).
 - `temporal_group_bridge.py` — `TemporalGroupOrth`: shared per-clip temporal context mixer + groupwise orthogonal rotation (`8.95M` params / `42.2 MB` at `2L d=512`).
+- [`native/o4/`](native/o4/README.md) — Standalone C++/CUDA `WAV → SVE3` audio encoder (no PyTorch, no tokenizer, no ggml): GGUF package format, exporter, packer, numerical verifier, and a `worker.py` resident-subprocess wrapper. CPU (AVX2/FMA) and CUDA backends.
 - `ple_disk_table.py`, `q4_nf4_experts.py` — Disk-resident PLE n-gram table (the `~38 GiB` embedding does not fit in host RAM on a 40 GB VM) and NF4 expert storage that still yields routed input gradients.
 - `tests/test_hyperconn.py` — CPU acceptance tests: seam invariants, write loci, and frozen-gate routing.
 - **Not in this snapshot yet:** the small-donor drivers (donor feature extraction, the text-only Procrustes fit, pure-JEPA and joint-objective training, `bench_600` constrained scoring with its inference-scale sweep, and the free-generation probe). Their **run records** are committed under [`results/q4_aut/`](results/q4_aut/), and [docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md) §6 documents the failure modes they exposed. The multi-GPU training infrastructure behind the 35B-host runs is outside this repository.
+- [`experiments/`](experiments/) — Organized experiment drivers:
+  - `experiments/q4_o4_agent/` — `O4` Voice-Agent data synthesis (Breeze-TTS-2 multi-voice cloning + realistic noise + On-Policy Qwen4 distillation), 1-hour SFT trainer, fast evaluator, and long-CoT multi-turn audio-analysis generator.
+  - `experiments/q4_audio_soft_token/` — `Q2` 18-soft-token free-generation scripts and `O4`/`O8`/`O12` layer compression ablation.
+  - `experiments/q4_text_diagnostic/` — `Q6`/`Q4`/`Q2` injection depth, 4-stream HC, MoE routing replay, and Procrustes/Rank-64 geometry diagnostics.
+  - `experiments/q4_aut_legacy/` — Earlier `AuT` / `Omni` `Q6` JEPA & VJP drivers.
 - [`docs/`](docs/) — Technical report, write-gate spec (see [Documentation](#documentation) above).
-- [`results/`](results/) — Run records: `eval_27b_*_tokendyn_core631.json` for the dense hosts, [`results/q4/`](results/q4/) for the sparse-MoE CORE host, and [`results/q4_aut/`](results/q4_aut/) for the small-donor line (dated experiment log).
+- [`results/`](results/) — Run records: `eval_27b_*_tokendyn_core631.json` for the dense hosts, [`results/q4/`](results/q4/) for the sparse-MoE CORE host, [`results/q4_aut/`](results/q4_aut/) for the small-donor line, and [`results/q4_o4_agent/`](results/q4_o4_agent/) for the 2026-12-15 `O4` Voice-Agent checkpoints, loss curve, and experiment log.
 - [`weights/`](weights/README.md) — Instructions & links for downloading our pretrained `2B` (`48.9 MB`) and `27B` (`220.1 MB`) bridge checkpoints from [Release `v0.1.0`](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.1.0), and the `Qwen4-35B-A3B` bridges (`335 MB` x2, `1.34 GB`) from [Release `v0.2.0`](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.2.0).
 
 ---

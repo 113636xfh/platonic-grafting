@@ -1,12 +1,54 @@
 __pycache__/
 *.py[cod]
 *.log
+*.err
+*.stderr
 .DS_Store
+.ruff_cache/
 AGENTS.md
-weights/*.pt
-results/**/*.pt
+
+# --- weights & model packages: published via GitHub Releases, never committed ---
+weights/*
+!weights/README.md
+*.pt
+*.pth
+*.gguf
+*.safetensors
 *.bin
+
+# --- tensor / embedding / feature payloads (regenerable from experiments/) ---
+*.npz
+*.npy
+*.sve
+*.sve3
+results/**/*.pt
+
+# --- audio & archive payloads: third-party corpora (ESD, FSD50K, L2-ARCTIC, SpeechFC) ---
+*.wav
+*.flac
+*.mp3
+*.opus
+*.zip
+*.tar
+*.tar.gz
+*.7z
+
+# --- private host layout (deployment configs, launcher, host-tuned archives) ---
+configs/
+start_strata_e5_2gpu.sh
+
+# --- dated internal lab logs for the audio-agent line (reference host paths, ports and
+#     session internals). The published record is results/q4_o4_agent/AUDIO_AGENT_20261219.md;
+#     raw run JSONL/JSON/SVE3/audio stay local. ---
+results/q4_o4_agent/*
+!results/q4_o4_agent/AUDIO_AGENT_20261219.md
+results/q4_text/
 
 # raw evaluation dumps (regenerable with eval_aut_benchmarks.py / free_gen_probe.py)
 results/q4_aut/sweep_*.json
 results/q4_aut/free_gen_probe_*.json
+
+# patches against the private engine tree (exposes private engine sources)
+*.patch
+*.diff
+docs/Q4_AUDIO_HANDOFF_20261218.md

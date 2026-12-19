@@ -17,6 +17,7 @@ sys.path.insert(0, ".")
 from hyperconn_bridge import (  # noqa: E402
     HyperConnStiefelBridge,
     PerStreamStiefelBridge,
+    apply_original_hc_gate,
     broadcast_to_streams,
     fit_joint_procrustes,
     guard_injection_layer,
@@ -189,11 +190,37 @@ def test_real_host_weights(path):
     assert found, f"no per-stream hc_norm weight analysed among {cands[:6]}"
 
 
+def test_original_hc_gate():
+    """Verify original 4-way block_inject gate routing, zero-bundle fallback, and exact grad flow."""
+    g = torch.Generator().manual_seed(42)
+    N, hc, d = 8, 4, 64
+    bo = torch.randn(N, d, generator=g, requires_grad=True)
+    R_zero = torch.zeros(N, hc, d)
+    R_live = torch.randn(N, hc, d, generator=g)
+    w_norm = torch.randn(hc * d, generator=g)
+    w_inj = torch.randn(hc, hc * d, generator=g) * 0.5
+
+    # 1. First boundary (R == 0): fallback_to_bo=True produces non-uniform 4-way gates in (0, 2)
+    delta0, gate0 = apply_original_hc_gate(bo, R_zero, w_norm, w_inj, fallback_to_bo=True)
+    assert delta0.shape == (N, hc, d) and gate0.shape == (N, hc)
+    assert (gate0 > 0.0).all() and (gate0 < 2.0).all()
+    assert gate0.std(dim=-1).mean().item() > 0.05, f"expected non-uniform 4-way gate, got {gate0[0]}"
+
+    # 2. Subsequent boundary (R != 0): uses R_live directly and backprops cleanly to bo
+    delta1, gate1 = apply_original_hc_gate(bo, R_live, w_norm, w_inj, fallback_to_bo=True)
+    loss = (delta0.pow(2).sum() + delta1.pow(2).sum())
+    loss.backward()
+    assert bo.grad is not None and torch.isfinite(bo.grad).all() and bo.grad.norm().item() > 0.0
+    print(f"original 4-way HC gate OK: gate0 std={gate0.std(dim=-1).mean():.3f}, "
+          f"gate1 range=[{gate1.min():.3f}, {gate1.max():.3f}]")
+
+
 if __name__ == "__main__":
     torch.manual_seed(0)
     test_geometry_and_guards()
     test_joint_bridge_beats_broadcast()
     test_per_stream_bridge()
+    test_original_hc_gate()
     if len(sys.argv) > 1:
         test_real_host_weights(sys.argv[1])
     print("HYPERCONN_BRIDGE_TESTS_OK")

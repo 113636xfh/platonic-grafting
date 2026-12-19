@@ -32,6 +32,7 @@ __all__ = [
     "HyperConnStiefelBridge",
     "PerStreamStiefelBridge",
     "broadcast_to_streams",
+    "apply_original_hc_gate",
 ]
 
 
@@ -221,3 +222,43 @@ class PerStreamStiefelBridge(nn.Module):
 def broadcast_to_streams(y_stream0: torch.Tensor, hc_count: int) -> torch.Tensor:
     """The (deliberately wrong) control: equal broadcast of one vector into every stream."""
     return y_stream0.unsqueeze(-2).expand(*y_stream0.shape[:-1], hc_count, y_stream0.shape[-1])
+
+
+def apply_original_hc_gate(
+    bo: torch.Tensor,
+    R_bundle: torch.Tensor,
+    w_norm: torch.Tensor,
+    w_inject: torch.Tensor,
+    eps: float = 1e-6,
+    fallback_to_bo: bool = True,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Write a single-stream bridged vector `bo` into `hc` residual streams via the host's
+    original frozen hyper-connection `block_inject` gate:
+
+        R_norm_c = rms_norm(R_gate_c) * w_norm_c
+        inj      = R_norm_flat @ w_inject.T                 # [..., hc]
+        gate     = 2 * sigmoid(inj / hc)                    # [..., hc, 1]
+        delta    = gate * bo.unsqueeze(-2)                  # [..., hc, d]
+
+    When `R_bundle` is zero (e.g. at the first graft boundary after `_zero_audio_hook`) and
+    `fallback_to_bo` is True, `R_gate` uses tiled `[bo, ..., bo]` so the frozen host gate still
+    routes `bo` according to the layer's native per-stream norm/inject geometry instead of
+    collapsing to a uniform 1.0 broadcast.
+    """
+    hc = R_bundle.shape[-2]
+    d = R_bundle.shape[-1]
+    R_gate = R_bundle.float()
+    if fallback_to_bo:
+        is_zero = R_gate.abs().amax(dim=(-2, -1), keepdim=True) < 1e-12
+        bo_tiled = bo.float().unsqueeze(-2).expand_as(R_gate)
+        R_gate = torch.where(is_zero, bo_tiled, R_gate)
+    inv_rms = torch.rsqrt(R_gate.pow(2).mean(dim=-1, keepdim=True) + eps)
+    wn = w_norm.float().reshape(hc, d)
+    R_norm = (R_gate * inv_rms * wn).reshape(*R_gate.shape[:-2], hc * d)
+    wi = w_inject.float()
+    if wi.shape == (hc * d, hc):
+        wi = wi.T
+    inj = torch.matmul(R_norm, wi.T)  # [..., hc]
+    gate = 2.0 * torch.sigmoid(inj / float(hc))
+    delta = gate.unsqueeze(-1) * bo.float().unsqueeze(-2)
+    return delta.to(bo.dtype), gate
