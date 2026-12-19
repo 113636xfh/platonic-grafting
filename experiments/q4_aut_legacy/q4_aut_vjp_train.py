@@ -566,7 +566,7 @@ def main():
     ap.add_argument("--eval_pt", required=True)
     ap.add_argument("--tokenizer", default="/mnt/ssd2/models/Qwen4-35B-A3B-NVFP4/tokenizer-compat")
     ap.add_argument("--lm_head_st", default=DEFAULT_LM_HEAD_ST)
-    ap.add_argument("--strata_exe", default="/srv/strata/bin/strata")
+    ap.add_argument("--strata_exe", default="strata")
     ap.add_argument("--gpus", default="0,1,2", help="Comma-separated GPU IDs (supports 1/2/3/4+ GPUs)")
     ap.add_argument("--profile", default="32k", choices=["8k", "16k", "32k", "64k"])
     ap.add_argument("--layer_split", default="", help="Override auto-balanced layer split (empty=auto)")

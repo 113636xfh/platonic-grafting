@@ -196,7 +196,7 @@ python train_split_graft.py --host 27b --depth 1/3 --epochs 1 \
 
 ### 4. Sparse-MoE host (`Qwen4-35B-A3B`)
 
-Stage order is in [docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md) §8.2 (donor extraction → text-only Procrustes init → pure-JEPA seam training → `CORE-631` / `bench_600` / free-generation scoring), and §8.4 lists the measurement discipline needed to reproduce our numbers (in-run blind baseline, left-padded generation, logged injection scale `s`, three-way scoring). The voice-agent drivers are under [`experiments/q4_o4_agent/`](experiments/); they address their data through the neutral layout in [`experiments/PATHS.md`](experiments/PATHS.md).
+Stage order is in [docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md) §8.2 (donor extraction → text-only Procrustes init → pure-JEPA seam training → `CORE-631` / `bench_600` / free-generation scoring), and §8.4 lists the measurement discipline needed to reproduce our numbers (in-run blind baseline, left-padded generation, logged injection scale `s`, three-way scoring). The voice-agent drivers are under [`experiments/q4_o4_agent/`](experiments/); they address their data through the repo-relative layout in [`experiments/PATHS.md`](experiments/PATHS.md).
 
 ---
 
@@ -209,7 +209,7 @@ Stage order is in [docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md) §8.2 (do
 - `graft_qwen4.py`, `q4_multi.py`, `q4_procrustes.py`, `q4_train.py`, `q4_eval_core.py` — sparse-MoE path: four-stream bundle handling, placement guards (PLE in decoder layer 1, QSA indexing every 4th token), multi-boundary ladder write, seam training, `631`-item scoring.
 - `hyperconn_bridge.py`, `temporal_group_bridge.py`, `vjp_tuner.py`, `tests/` — four-stream bridge classes and placement guards, `TemporalGroupOrth` (`8.95M` / `42.2 MB`), the engine-side VJP training tuner, CPU acceptance tests.
 - `ple_disk_table.py`, `q4_nf4_experts.py` — disk-resident PLE n-gram table and NF4 expert storage that still yields routed input gradients.
-- [`experiments/`](experiments/) — per-line drivers: `q4_o4_agent/` (data synthesis, SFT, evaluators, paired multi-voice, GRPO/DPO pools), `q4_audio_soft_token/` (`Q2` soft tokens, `O4`/`O8`/`O12` ablation), `q4_text_diagnostic/` (text-only seam probes), `q4_aut_legacy/` (`AuT`/`Omni` JEPA and VJP). They address their working directories through one neutral layout, documented in [`experiments/PATHS.md`](experiments/PATHS.md).
+- [`experiments/`](experiments/) — per-line drivers: `q4_o4_agent/` (data synthesis, SFT, evaluators, paired multi-voice, GRPO/DPO pools), `q4_audio_soft_token/` (`Q2` soft tokens, `O4`/`O8`/`O12` ablation), `q4_text_diagnostic/` (text-only seam probes), `q4_aut_legacy/` (`AuT`/`Omni` JEPA and VJP). They address their working directories with paths relative to the repository root, documented in [`experiments/PATHS.md`](experiments/PATHS.md).
 - [`docs/`](docs/) and [`results/`](results/INDEX.md) — technical report, write-gate spec, data-cleaning checklist; run records and the record index.
 
 **Not in this snapshot:** the small-donor drivers of the 2026-12-08 line (their run records are committed under [`results/q4_aut/`](results/q4_aut/)), the raw audio payload, the weight binaries, and the host engine itself. Engine requirements are published at the interface level only: [`native/o4/integration/engine_accept_code.md`](native/o4/integration/engine_accept_code.md).

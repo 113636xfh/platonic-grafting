@@ -1,7 +1,7 @@
 """Topology-aware auto-tuner and launch configurator for multi-GPU Strata VJP training.
 
 Built on the verified Volta (`sm_70`) 64K / 1,100+ tok/s Strata VJP configuration
-(`VJP_dtrata/configs/strata-e5-qwen4-vjp-64k-2gpu.json`) and generalized cleanly
+(Strata `configs/strata-qwen4-vjp-64k-2gpu.json`) and generalized cleanly
 across 1, 2, 3, and 4+ GPU topologies:
 
 - Balanced fwd + partial-bwd layer splitting (`resolve_layer_split`)
@@ -206,7 +206,7 @@ def build_vjp_tune_config(
     max_context = max(65536 if target_tokens >= 32768 else 32768, ((target_tokens + 4095) // 4096) * 4096)
 
     # 3. VRAM reservation so STRATA_VJP_VRAM_CKPT keeps layer boundaries on-GPU
-    # Matches verified `strata-e5-qwen4-vjp-64k-2gpu.json` (3840 / 3328 MiB)
+    # Matches verified `strata-qwen4-vjp-64k-2gpu.json` (3840 / 3328 MiB)
     vram_res = 3840 if n_gpus >= 2 else 2560
     vram_res_later = 3328
     vjp_vram_res = 1280

@@ -54,3 +54,6 @@ results/q4_aut/free_gen_probe_*.json
 # exception: the published host-side accepting patch, see native/o4/integration/
 !native/o4/integration/sve3_accept.patch
 docs/Q4_AUDIO_HANDOFF_20261218.md
+
+# --- working payload tree used by experiments/ (see experiments/PATHS.md) ---
+payload/

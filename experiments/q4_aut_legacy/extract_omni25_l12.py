@@ -10,7 +10,7 @@ sys.path.insert(0, "/mnt/hdd2/Small-audio_encoder/five_stream")
 sys.path.insert(0, "/mnt/ssd2/platonic_aut")
 
 OMNI_DIR = "/mnt/hdd2/Small-audio_encoder/models/qwen2.5-omni-3b-q8"
-OUT_DIR = "/srv/pg/out/omni25_l12"
+OUT_DIR = "payload/out/omni25_l12"
 OUT_TRAIN = f"{OUT_DIR}/omni25_l12_train_11k.pt"
 OUT_EVAL = f"{OUT_DIR}/omni25_l12_eval.pt"
 OUT_BENCH = f"{OUT_DIR}/bench_600_omni25_l12.pt"

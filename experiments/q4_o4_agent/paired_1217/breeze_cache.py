@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys,json,hashlib
-sys.path.insert(0,'/srv/pg/pilot')
-exec(Path('/srv/pg/pilot/o4_v511_cache.py').read_text().split("D=Path('v511')")[0])
+sys.path.insert(0,'payload/pilot')
+exec(Path('payload/pilot/o4_v511_cache.py').read_text().split("D=Path('v511')")[0])
 rows=[]
 for s in ['train','dev']:
  a=json.load(open(s+'_items.json'))

@@ -209,7 +209,7 @@ def main():
     ap.add_argument("--eval_pt", required=True)
     ap.add_argument("--tokenizer", default="/mnt/ssd2/models/Qwen4-35B-A3B-NVFP4/tokenizer-compat")
     ap.add_argument("--lm_head_st", default=DEFAULT_LM_HEAD_ST)
-    ap.add_argument("--strata_exe", default="/srv/strata/bin/strata")
+    ap.add_argument("--strata_exe", default="strata")
     ap.add_argument("--gpus", default="0,1,2")
     ap.add_argument("--profile", default="32k")
     ap.add_argument("--sites", default="6,8,10,13")

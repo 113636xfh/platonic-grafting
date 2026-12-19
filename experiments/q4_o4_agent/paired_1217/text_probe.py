@@ -6,7 +6,7 @@ from serve import server as s
 assert Path(s.__file__).resolve()==Path.cwd()/"serve/server.py"
 import strata_tokenizer as ST
 root=Path('/mnt/ssd2/paired_1217_codex')
-cfg=json.load(open(Path.home()/'.local/state/strata-e5-2gpu/profile-gpu0-audio.json'))
+cfg=json.load(open(Path.home()/'.local/state/strata-2gpu/profile-gpu0-audio.json'))
 p=Path(cfg['tokenizer'])
 v=json.loads((p/'vocab.json').read_bytes())
 t=[None]*len(v)

@@ -6,12 +6,12 @@ import hashlib
 
 mode = sys.argv[1]
 assert mode in ["old", "off", "on", "fixed"]
-os.chdir("/srv/strata/Strata/terminal")
-p = pathlib.Path("/srv/pg/pilot")
+os.chdir("strata/Strata/terminal")
+p = pathlib.Path("payload/pilot")
 cfg = json.loads((p / "strata-sve3-8105.json").read_text())
 assert cfg["gpu"] == [1, 2] and cfg["audio"]["device"] == "cuda:3"
 if mode == "old":
-    cfg["exe"] = "/srv/strata/build/strata"
+    cfg["exe"] = "strata"
 if mode not in ("on", "fixed"):
     cfg.pop("audio")
 else:

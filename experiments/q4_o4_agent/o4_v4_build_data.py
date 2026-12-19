@@ -29,7 +29,7 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, "/srv/pg/pilot")
+sys.path.insert(0, "payload/pilot")
 from o4_agent_build_data import (
     NOISE_DIR,
     OMNI_DIR,
@@ -58,7 +58,7 @@ from o4_v3_build_data import (
 V4_DIR = OUT_DIR / "v4_data"
 V4_WAV_DIR = V4_DIR / "wavs"
 V4_VS_DIR = V4_DIR / "vocalsound_wavs"
-AUD_MANIFEST_PATH = Path("/srv/pg/work/aud_manifest.npz")
+AUD_MANIFEST_PATH = Path("payload/work/aud_manifest.npz")
 
 
 def _clean_text(s: str) -> str:
@@ -70,7 +70,7 @@ def _clean_text(s: str) -> str:
 # ---------------------------------------------------------------------------
 def build_v4_extra_hard_slots(seed: int = 401) -> list[dict]:
     rng = random.Random(seed)
-    dirs = ["/var/lib/docker", "/etc/nginx/sites-enabled", "/srv/strata/build", "/mnt/ssd2/r9_full", "/tmp/audio_agent_bench", "/usr/local/cuda-12.9/lib64", "/opt/models/qwen4"]
+    dirs = ["/var/lib/docker", "/etc/nginx/sites-enabled", "strata/build", "/mnt/ssd2/r9_full", "/tmp/audio_agent_bench", "/usr/local/cuda-12.9/lib64", "/opt/models/qwen4"]
     files = ["server_8105.py", "audio_proxy.py", "checkpoint_ep4.safetensors", "metrics_v4.json", "deploy_pi.yml", "worker_16.log", "lora_r64.npz"]
     ports = [22, 80, 443, 3306, 5432, 6379, 8000, 8080, 8100, 8105, 8106, 8765, 9200]
     ips = ["10.42.7.15", "10.42.7.116", "10.42.9.7", "10.42.12.2", "127.0.0.1"]
@@ -743,7 +743,7 @@ def build_real_human_slurp_disfluency() -> list[dict]:
     helper = V4_DIR / "_unpack_real_human.py"
     helper.write_text(
         """import io, json, pathlib, random, wave, numpy as np, pyarrow.parquet as pq
-out_dir = pathlib.Path("/srv/pg/pilot/v4_data/real_human_wavs")
+out_dir = pathlib.Path("payload/pilot/v4_data/real_human_wavs")
 out_dir.mkdir(parents=True, exist_ok=True)
 rng = random.Random(20261222)
 items = []
@@ -827,7 +827,7 @@ if dp.is_file():
         if cnt >= 300:
             break
 
-pathlib.Path("/srv/pg/pilot/v4_data/v4_real_slurp_disf.json").write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
+pathlib.Path("payload/pilot/v4_data/v4_real_slurp_disf.json").write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
 print(f"[real_human] unpacked {len(items)} SLURP+DisfluencySpeech WAVs")
 """,
         encoding="utf-8",

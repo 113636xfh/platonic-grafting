@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-cd /srv/pg/pilot
+cd payload/pilot
 exec 9>v511/lock
 flock -n 9
 test -s v511/stageA.npz.ack

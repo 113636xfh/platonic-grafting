@@ -28,7 +28,7 @@ def main():
  Path('refs.json').write_text(json.dumps(refs,ensure_ascii=False,indent=1))
  z=zipfile.ZipFile(src/'downloads/FSD50K/FSD50K.ground_truth.zip')
  pool=collections.defaultdict(list)
- base=Path('/srv/pg/pilot/v5_data/fsd50k_wavs')
+ base=Path('payload/pilot/v5_data/fsd50k_wavs')
  labels='Bus Engine Train Subway_and_metro_and_underground Wind Computer_keyboard Dishes_and_pots_and_pans Stream Car_passing_by Walk_and_footsteps Printer Bird Crowd Rain'.split()
  for r in csv.DictReader(z.read('FSD50K.ground_truth/dev.csv').decode().splitlines()):
   p=base/(r['fname']+'.wav');label=r['labels'].split(',')[0]

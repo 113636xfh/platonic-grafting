@@ -10,8 +10,8 @@ Sweeps strictly train-disjoint pools against live :8105 (v3-sft):
      using real O4 features.
 
 Saves:
-  - /srv/pg/pilot/v3_data/v3_dpo_500_pairs.json
-  - /srv/pg/pilot/v3_data/o4_v3_dpo_features.pt
+  - payload/pilot/v3_data/v3_dpo_500_pairs.json
+  - payload/pilot/v3_data/o4_v3_dpo_features.pt
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from pathlib import Path
 
 import torch
 
-sys.path.insert(0, "/srv/pg/pilot")
+sys.path.insert(0, "payload/pilot")
 from o4_agent_build_data import (
     OUT_DIR,
     _wav_duration,

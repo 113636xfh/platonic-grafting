@@ -39,7 +39,7 @@ import time
 import numpy as np
 
 DEFAULT_ENCODER = "/mnt/hdd2/Small-audio_encoder/models/qwen2.5-omni-3b-q8"
-DEFAULT_ADAPTER = "/srv/pg/pilot/breeze_1217_pilot_32.npz"
+DEFAULT_ADAPTER = "payload/pilot/breeze_1217_pilot_32.npz"
 
 F32, F16 = 0, 1
 # ggml type codes from the ggml this engine builds against (strata-ggml/ggml.h):

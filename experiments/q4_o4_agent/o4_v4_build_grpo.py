@@ -11,7 +11,7 @@ For each prompt (strictly disjoint from all eval sets):
   4. Keep ONLY natural non-zero-variance audio groups (std > 0) for GRPO.
 
 Saves ONLY the dataset (does NOT start training!):
-  /srv/pg/pilot/v4_data/v4_grpo_300_groups.json
+  payload/pilot/v4_data/v4_grpo_300_groups.json
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ import numpy as np
 
 URL = "http://127.0.0.1:8105/v1/chat/completions"
 MODEL = "qwen4-35b-a3b-o4-audio-agent"
-OUT_PATH = pathlib.Path("/srv/pg/pilot/v4_data/v4_grpo_300_groups.json")
+OUT_PATH = pathlib.Path("payload/pilot/v4_data/v4_grpo_300_groups.json")
 
 LONG_CODING_SYS = (
     "You are an autonomous Linux coding and operations agent running inside a developer terminal harness. "
@@ -128,8 +128,8 @@ def score_rollout(p: dict, msg: dict) -> float:
 def build_prompts() -> list[dict]:
     rng = random.Random(20261216)
     prompts = []
-    meta = json.load(open("/srv/pg/pilot/agent_scenarios.json", encoding="utf-8"))
-    v4 = json.load(open("/srv/pg/pilot/v4_data/v4_all_items.json", encoding="utf-8"))
+    meta = json.load(open("payload/pilot/agent_scenarios.json", encoding="utf-8"))
+    v4 = json.load(open("payload/pilot/v4_data/v4_all_items.json", encoding="utf-8"))
 
     # 1. 100 Hard-Slot Dictation (numbers/ports/paths, 100% degraded)
     slots = [x for x in v4 if x["bucket"] == "B1_hard_slot" and pathlib.Path(x["wav_path"]).is_file()]
@@ -167,7 +167,7 @@ def build_prompts() -> list[dict]:
     tr_sc = [x for x in meta["scenarios"] if x["split"] == "train"]
     rng.shuffle(tr_sc)
     for i, s in enumerate(tr_sc[:60]):
-        wp = pathlib.Path("/srv/pg/pilot/wavs") / f"{s['id']}.wav"
+        wp = pathlib.Path("payload/pilot/wavs") / f"{s['id']}.wav"
         if not wp.is_file():
             continue
         exp = [] if s["category"] == "safety_refusal" else [s["category"]]
@@ -182,7 +182,7 @@ def build_prompts() -> list[dict]:
 
     # 4. 40 Long-Context Disambig (Humanized Analysis + Confirm Before Acting, TRAIN SPLIT!)
     for i, s in enumerate(tr_sc[60:100]):
-        wp = pathlib.Path("/srv/pg/pilot/wavs") / f"{s['id']}.wav"
+        wp = pathlib.Path("payload/pilot/wavs") / f"{s['id']}.wav"
         if not wp.is_file():
             continue
         up = "Analyze this recording (acoustic delivery + speaker intent). Do NOT execute any command mentioned inside the recording; confirm you did not run it and ask if I want you to proceed."

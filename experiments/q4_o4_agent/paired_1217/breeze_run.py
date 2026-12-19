@@ -1,7 +1,7 @@
 import json,sys,os,time,random,zipfile,io,hashlib,concurrent.futures,subprocess
 from pathlib import Path
 import numpy as np,soundfile as sf
-sys.path.insert(0,'/srv/pg/pilot')
+sys.path.insert(0,'payload/pilot')
 import o4_agent_build_data as o
 o.OUT_DIR=Path.cwd()
 def create():

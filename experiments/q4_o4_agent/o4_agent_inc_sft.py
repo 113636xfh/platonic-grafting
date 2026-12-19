@@ -25,8 +25,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-sys.path.insert(0, "/srv/pg/work")
-sys.path.insert(0, "/srv/pg/pilot")
+sys.path.insert(0, "payload/work")
+sys.path.insert(0, "payload/pilot")
 
 from o4_agent_train_eval import (
     AUD_MANIFEST_PATH,
@@ -302,7 +302,7 @@ def pack_batch_multiturn(batch: list[dict], model: O4AgentBridge):
 
 
 def main():
-    os.chdir("/srv/pg/work")
+    os.chdir("payload/work")
     torch.manual_seed(20261216)
     items = build_v2_train_items()
     batches = make_packed_batches(items, max_toks=2950, seed=20261216)

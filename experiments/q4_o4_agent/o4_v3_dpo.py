@@ -27,8 +27,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-sys.path.insert(0, "/srv/pg/work")
-sys.path.insert(0, "/srv/pg/pilot")
+sys.path.insert(0, "payload/work")
+sys.path.insert(0, "payload/pilot")
 
 from o4_agent_inc_sft import start_3k
 from o4_agent_train_eval import (
@@ -121,7 +121,7 @@ def pack_single_pair(pair: dict, model: O4AgentBridge):
 
 
 def main():
-    os.chdir("/srv/pg/work")
+    os.chdir("payload/work")
     torch.manual_seed(20261219)
     pairs = load_dpo_pairs()
     assert len(pairs) >= 50, f"too few DPO pairs: {len(pairs)}"

@@ -15,8 +15,8 @@ import numpy as np
 import torch
 from torch.utils.checkpoint import checkpoint as recompute
 
-sys.path.insert(0, "/srv/pg/work")
-sys.path.insert(0, "/srv/pg/pilot")
+sys.path.insert(0, "payload/work")
+sys.path.insert(0, "payload/pilot")
 
 from o4_agent_train_eval import (
     PILOT_DIR,
@@ -102,7 +102,7 @@ def restore(model,opt,parent):
     return state['step']
 
 def main(stage):
-    os.chdir("/srv/pg/work")
+    os.chdir("payload/work")
     torch.manual_seed(20261229)
     assert os.environ['CUDA_VISIBLE_DEVICES']=='1,2' and os.environ['CUDA_DEVICE_ORDER']=='PCI_BUS_ID'
     cache=getcache()

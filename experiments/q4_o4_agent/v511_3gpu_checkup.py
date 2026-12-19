@@ -24,7 +24,7 @@ import numpy as np
 
 PORTS = [8100, 18101, 18102]
 MODEL = "qwen4-35b-a3b-ud-q4_k_xl"
-PILOT_DIR = pathlib.Path("/srv/pg/pilot")
+PILOT_DIR = pathlib.Path("payload/pilot")
 SF_ROOT = pathlib.Path("/mnt/hdd2/Small-audio_encoder/downloads/audio_agent_bench/FunAudioLLM__SpeechFCEval")
 
 
@@ -205,7 +205,7 @@ def main():
     print(f"[3/5 noise10] false_tool={noise_false}/10 ({time.time()-t0:.1f}s)", flush=True)
 
     # 4. L2-ARCTIC 96
-    aud_m = np.load("/srv/pg/work/aud_manifest.npz")
+    aud_m = np.load("payload/work/aud_manifest.npz")
     l2_jobs = []
     for tid, gt in zip(aud_m["ids"], aud_m["txt"]):
         parts = tid.split("_arctic_")

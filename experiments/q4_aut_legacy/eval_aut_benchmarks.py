@@ -64,7 +64,7 @@ def load_benchmark_items(n_mmau: int = 200, n_mmsu: int = 200, n_obqa: int = 200
 
     # 1. MMAU test-mini
     mmau_rows = []
-    for f in sorted(glob.glob("/srv/pg/bench/MMAU/data/test_mini-*.parquet")):
+    for f in sorted(glob.glob("payload/bench/MMAU/data/test_mini-*.parquet")):
         t = pq.read_table(f)
         for i in range(t.num_rows):
             choices = t["choices"][i].as_py()
@@ -88,7 +88,7 @@ def load_benchmark_items(n_mmau: int = 200, n_mmsu: int = 200, n_obqa: int = 200
 
     # 2. MMSU
     mmsu_rows = []
-    for f in sorted(glob.glob("/srv/pg/bench/MMSU/data/*.parquet")):
+    for f in sorted(glob.glob("payload/bench/MMSU/data/*.parquet")):
         t = pq.read_table(f)
         for i in range(t.num_rows):
             cs = [t[f"choice_{c}"][i].as_py() for c in ("a", "b", "c", "d")]
@@ -113,7 +113,7 @@ def load_benchmark_items(n_mmau: int = 200, n_mmsu: int = 200, n_obqa: int = 200
 
     # 3. VoiceBench OBQA
     obqa_rows = []
-    for f in sorted(glob.glob("/srv/pg/bench/VoiceBench/openbookqa/*.parquet")):
+    for f in sorted(glob.glob("payload/bench/VoiceBench/openbookqa/*.parquet")):
         t = pq.read_table(f)
         for i in range(t.num_rows):
             ref = str(t["reference"][i].as_py()).strip().upper()
@@ -296,7 +296,7 @@ def main():
     ap.add_argument("--cache_pt", default="/mnt/ssd2/platonic_aut/cache/bench_600_aut.pt")
     ap.add_argument("--tokenizer", default="/mnt/ssd2/models/Qwen4-35B-A3B-NVFP4/tokenizer-compat")
     ap.add_argument("--lm_head_st", default=DEFAULT_LM_HEAD_ST)
-    ap.add_argument("--strata_exe", default="/srv/strata/bin/strata")
+    ap.add_argument("--strata_exe", default="strata")
     ap.add_argument("--gpus", default="0,1,2")
     ap.add_argument("--n_mmau", type=int, default=200)
     ap.add_argument("--n_mmsu", type=int, default=200)

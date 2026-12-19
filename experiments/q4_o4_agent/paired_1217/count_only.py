@@ -1,6 +1,6 @@
 import sys,os
 os.environ['CUDA_VISIBLE_DEVICES']=''
-sys.path.insert(0,'/srv/pg/pilot/stage12')
+sys.path.insert(0,'payload/pilot/stage12')
 import stage2_timbre_sft_grpo as m
 load=m.torch.load
 m.torch.load=lambda path,**kw:load(path,map_location='meta',weights_only=True,mmap=True)

@@ -33,7 +33,7 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, "/srv/pg/pilot")
+sys.path.insert(0, "payload/pilot")
 from o4_agent_build_data import (
     NOISE_DIR,
     OUT_DIR,
@@ -128,7 +128,7 @@ def format_qwen4_assistant_target(msg: dict, include_think: bool = True) -> str:
 # ---------------------------------------------------------------------------
 def build_hard_slot_specs(seed: int = 301) -> list[dict]:
     rng = random.Random(seed)
-    dirs = ["/tmp/cache", "/var/log/nginx", "/srv/pg/pilot", "/mnt/hdd2/models", "/etc/systemd/system", "/opt/strata/bin", "/srv/data/v3"]
+    dirs = ["/tmp/cache", "/var/log/nginx", "payload/pilot", "/mnt/hdd2/models", "/etc/systemd/system", "/opt/strata/bin", "/srv/data/v3"]
     files = ["run_5.py", "config_v2.yaml", "server_8105.log", "model_q4.gguf", "metrics_2026.json", "train_ep3.pt", "proxy_8106.py", "schema_v4.sql"]
     ports = [8080, 8100, 8105, 8106, 8141, 5432, 6379, 9090, 3000, 443]
     ips = ["10.42.7.15", "10.42.7.116", "10.42.9.28", "127.0.0.1", "10.42.11.91"]

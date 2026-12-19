@@ -41,8 +41,8 @@ from transformers import (
     Qwen2_5OmniThinkerForConditionalGeneration,
 )
 
-sys.path.insert(0, "/srv/pg/work")
-sys.path.insert(0, "/srv/pg/pilot")
+sys.path.insert(0, "payload/work")
+sys.path.insert(0, "payload/pilot")
 sys.path.insert(0, "/mnt/hdd2/Small-audio_encoder/five_stream")
 
 from o4_agent_inc_sft import start_3k
@@ -344,7 +344,7 @@ def pack_v4_batches(items: list[dict], max_toks: int = 2920, seed: int = 2026122
 
 
 def main():
-    os.chdir("/srv/pg/work")
+    os.chdir("payload/work")
     torch.manual_seed(20261221)
     items = build_v4_train_items()
     batches = pack_v4_batches(items, max_toks=2920, seed=20261221)

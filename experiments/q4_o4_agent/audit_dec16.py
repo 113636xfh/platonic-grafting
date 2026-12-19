@@ -42,10 +42,10 @@ def main():
         "e5",
         COMMON
         + """
-    os.chdir('/srv/pg/pilot')
+    os.chdir('payload/pilot')
     d=json.load(open('v4_data/v4_all_items.json'))
     w={t['wav_path'] for t in d}
-    hashes={digest(p) for p in w if p.startswith('/srv/pg/pilot/')}
+    hashes={digest(p) for p in w if p.startswith('payload/pilot/')}
     fresh=json.load(open('v5_data/v5_fresh_disf_slurp.json'))
     r9=json.load(open('/mnt/ssd2/r9_full/clean_full_items.json'))
     sf={}

@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-cd /srv/pg/pilot
+cd payload/pilot
 export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=1,2 OMP_NUM_THREADS=3 OPENBLAS_NUM_THREADS=2 HF_HUB_OFFLINE=1 PYTHONUNBUFFERED=1
 py=~/envs/1cat-vllm-1.6.0/bin/python3
 exec 9>v511/lock

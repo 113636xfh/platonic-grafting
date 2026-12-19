@@ -12,7 +12,7 @@ extra = r"""
 import pyarrow.parquet as pq
 import soundfile as sf
 if mode=='heldout':
- t=pq.read_table('/srv/pg/bench/VoiceBench/openbookqa/test-00000-of-00001.parquet',columns=['audio','reference'],use_threads=False)
+ t=pq.read_table('payload/bench/VoiceBench/openbookqa/test-00000-of-00001.parquet',columns=['audio','reference'],use_threads=False)
  for i in range(50,150):
   u=[audio(t['audio'][i].as_py()['bytes']),text('Listen to the spoken multiple-choice question and all four options. Reply with ONLY the correct option letter (A, B, C, or D).')]
   for ef in (['off','low'] if i%2 else ['low','off']):
@@ -20,7 +20,7 @@ if mode=='heldout':
 if mode=='raw300':
  rng=random.Random(42)
  pool={'speech':[],'sound':[],'music':[]}
- shards=sorted(glob.glob('/srv/pg/bench/MMAU/data/test_mini-*.parquet'))
+ shards=sorted(glob.glob('payload/bench/MMAU/data/test_mini-*.parquet'))
  for sp in shards:
   for i,t in enumerate(pq.read_table(sp,columns=['task','id','question','choices','answer'],use_threads=False).to_pylist()):
    k=str(t['task']).lower()

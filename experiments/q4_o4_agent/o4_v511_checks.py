@@ -2,7 +2,7 @@ import sys,json,re,collections,hashlib
 from pathlib import Path
 R=Path(__file__).resolve().parents[2]
 D=R/'results/q4_o4_agent/v511'
-sys.path.insert(0,str(R.parent/'VJP_dtrata/terminal/serve'))
+sys.path.insert(0,str(R.parent/'strata/Strata/terminal/serve'))
 from frontend import parse_tool_call
 from review_clean import calls
 def read(f):return json.loads((D/f).read_bytes())

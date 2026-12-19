@@ -179,7 +179,7 @@ def main():
     ap.add_argument("--think_tokens", type=int, default=96)
     ap.add_argument("--tokenizer", default="/mnt/ssd2/models/Qwen4-35B-A3B-NVFP4/tokenizer-compat")
     ap.add_argument("--lm_head_st", default=DEFAULT_LM_HEAD_ST)
-    ap.add_argument("--strata_exe", default="/srv/strata/bin/strata")
+    ap.add_argument("--strata_exe", default="strata")
     ap.add_argument("--gpus", default="0,1,2")
     ap.add_argument("--out_json", required=True)
     args = ap.parse_args()

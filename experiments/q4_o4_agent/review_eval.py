@@ -185,7 +185,7 @@ elif mode in ["obqa", "deliberate", "high", "fixed_obqa"]:
     import pyarrow.parquet as pq
 
     t = pq.read_table(
-        "/srv/pg/bench/VoiceBench/openbookqa/test-00000-of-00001.parquet"
+        "payload/bench/VoiceBench/openbookqa/test-00000-of-00001.parquet"
     )
     for i in range(50):
         u = [
@@ -228,7 +228,7 @@ elif mode in ["mmau", "pcm"]:
 
     pool = {k: [] for k in ["music", "sound", "speech"]}
     for path in sorted(
-        glob.glob("/srv/pg/bench/MMAU/data/test_mini-*.parquet")
+        glob.glob("payload/bench/MMAU/data/test_mini-*.parquet")
     ):
         t = pq.read_table(path, columns=["task", "choices", "question", "answer", "id"])
         for i in range(len(t)):

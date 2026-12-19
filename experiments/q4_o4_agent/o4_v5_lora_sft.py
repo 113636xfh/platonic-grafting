@@ -24,8 +24,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-sys.path.insert(0, "/srv/pg/work")
-sys.path.insert(0, "/srv/pg/pilot")
+sys.path.insert(0, "payload/work")
+sys.path.insert(0, "payload/pilot")
 
 from q4_text_engine import build_strata_args, build_vjp_tune_config, StrataVjpClient
 
@@ -99,7 +99,7 @@ def load_v5_items():
 
 
 def main():
-    os.chdir("/srv/pg/work")
+    os.chdir("payload/work")
     torch.manual_seed(20261228)
     items = load_v5_items()
     batches = pack_v4_batches(items, max_toks=2920, seed=20261228)

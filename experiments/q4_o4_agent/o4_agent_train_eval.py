@@ -24,7 +24,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-sys.path.insert(0, "/srv/pg/work")
+sys.path.insert(0, "payload/work")
 from q4_audio_direct import (
     DEFAULT_LM_HEAD_ST,
     enc,
@@ -41,10 +41,10 @@ from q4_audio_soft import END, clean
 from q4_audio_soft_eval import batches
 from q4_aut_vjp_train import chunked_hidden_ce_kl_and_grad
 
-PILOT_DIR = Path("/srv/pg/pilot")
+PILOT_DIR = Path("payload/pilot")
 O4_11K_PATH = Path("/mnt/hdd2/Small-audio_encoder/cache/platonic_omni25_l4/omni25_l4_train_11k.pt")
-BASE_BRIDGE_PATH = Path("/srv/pg/work/bridge_l4_q4q2.npz")
-AUD_MANIFEST_PATH = Path("/srv/pg/work/aud_manifest.npz")
+BASE_BRIDGE_PATH = Path("payload/work/bridge_l4_q4q2.npz")
+AUD_MANIFEST_PATH = Path("payload/work/aud_manifest.npz")
 
 AUDIO_START_ID = host.token_to_id("<|audio_start|>")
 AUDIO_END_ID = host.token_to_id("<|audio_end|>")
@@ -486,7 +486,7 @@ def edits(a, b):
 
 
 def main():
-    os.chdir("/srv/pg/work")
+    os.chdir("payload/work")
     torch.manual_seed(223)
     train_items, eval_agent, eval_disambig, eval_noise, test_l2_rows = build_datasets()
 

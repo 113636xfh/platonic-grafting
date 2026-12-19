@@ -6,7 +6,7 @@ import soundfile as sf
 import numpy as np
 from pathlib import Path
 
-os.chdir("/srv/pg/pilot")
+os.chdir("payload/pilot")
 
 
 def read(p):

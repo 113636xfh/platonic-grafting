@@ -11,8 +11,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-sys.path.insert(0, "/srv/pg/work")
-sys.path.insert(0, "/srv/pg/pilot")
+sys.path.insert(0, "payload/work")
+sys.path.insert(0, "payload/pilot")
 
 from o4_agent_train_eval import (
     BASE_BRIDGE_PATH,
@@ -97,7 +97,7 @@ def greedy_gen_logged(cl, head, model, eval_rows, max_new_tokens, label, swap_au
 
 
 def main():
-    os.chdir("/srv/pg/work")
+    os.chdir("payload/work")
     _, eval_agent, eval_disambig, eval_noise, test_l2_rows = build_datasets()
 
     bp = np.load(BASE_BRIDGE_PATH)

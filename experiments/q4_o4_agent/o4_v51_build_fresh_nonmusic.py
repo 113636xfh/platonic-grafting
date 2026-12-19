@@ -29,7 +29,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-sys.path.insert(0, "/srv/pg/pilot")
+sys.path.insert(0, "payload/pilot")
 from o4_agent_build_data import (
     OUT_DIR,
     QWEN4_MODEL,
@@ -66,7 +66,7 @@ def load_v4_and_eval_bans() -> tuple[set[str], set[str], set[str], set[str]]:
             if wp:
                 banned_paths.add(wp)
     # L2-ARCTIC 96 eval ban
-    aud_m = np.load("/srv/pg/work/aud_manifest.npz")
+    aud_m = np.load("payload/work/aud_manifest.npz")
     test_ids = set(aud_m["ids"].tolist())
     test_clean = {_clean_text(t) for t in aud_m["txt"].tolist()}
     return banned_paths, banned_pcms, test_ids, test_clean
