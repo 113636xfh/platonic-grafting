@@ -1,5 +1,9 @@
 # Pretrained Bridge Checkpoints
 
+> **Two tracks.** Checkpoints for the *research* mechanism (the grafts below) are served from GitHub Releases of this repository. The **runtime** track — the native `WAV → SVE3` audio encoder, its GGUF weight package and the voice-agent adapter checkpoints — is described and manifested in [`RUNTIME.md`](../RUNTIME.md).
+>
+> **Licence note on weights.** Every checkpoint here was fitted against `Qwen/Qwen2.5-Omni-3B`, which is released under the **Qwen Research License Agreement** (non-commercial use, derivative distribution requires the agreement + change notices + a Qwen attribution `NOTICE`). The code in this repository is MIT; the weights are not. Ship the notice files with any weight download, and never bundle the host LLM or derived training audio.
+
 Binary `.pt` bridge checkpoints are hosted in [GitHub Release `v0.1.0`](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.1.0) rather than checked directly into the Git tree.
 
 ## Download
@@ -68,3 +72,16 @@ curl -L -o weights/q4_q6_q8_q10_q13_bridges.pt \
 | `q4_q6_q8_q10_q13_bridges.pt` | `1,342,349,935` | `d4d8f17fff813cf707de091e18f4c394` | `Q6/Q8/Q10/Q13` ladder + mix scalars (`0.5060` / `0.5109` / `0.5164`) | **`46.3%`** |
 
 These load through `q4_multi.py` / `q4_eval_core.py`, **not** `infer_graft.py`: the graft writes into the host's four-stream hyper-connection bundle, and the host itself needs NF4 weights plus its PLE table served from NVMe (one `40 GB` GPU, `~96 GB` RAM). The ladder initialiser (`q4_four_procrustes.pt`) is not published as an asset — regenerate it with `q4_procrustes.py`.
+
+---
+
+## Voice-Agent Adapters and Native Runtime (second track)
+
+The `O4` audio adapters and the native encoder package are **not** research assets — they are the runnable artifact, and their manifest (bytes, SHA-256, verification numbers, how to run, licence gate) lives in [`RUNTIME.md`](../RUNTIME.md):
+
+| Asset | Size | What it is |
+|---|---:|---|
+| `o4_native-f16.gguf` | `1.96 GB` | Audio tower + 4 Thinker layers + bridge + soft tokens, LoRA merged, `552` tensors |
+| `o4_native-q8_0.gguf` | `1.08 GB` | Same graph quantised; worst single-row cosine `0.910`, prefer F16 |
+| `strata-audio` / `strata-audio.exe` | `291 KB` / `3.38 MB` | Standalone encoder, CUDA 12 sm_70 / Windows AVX2-FMA-F16C |
+| `pilot_32.npz` | `95.9 MB` | The adapter the F16 package was built from |

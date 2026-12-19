@@ -26,9 +26,18 @@ Using **multimodal auditory understanding** as our stress test, **Platonic Graft
 | 2026-12-15 audio-Agent log (`Q6 → Q2` root cause, `18`-soft-token free generation, `O4`/`O8`/`O12` compression ablation, `56`-min noisy/stuttered SFT) | Summarised in the row above. Dated internal logs for the audio-agent line stay out of git because they hard-code our host layout; the published record is machine-independent. |
 | [results/q4_aut/EXPERIMENT_LOG.md](results/q4_aut/EXPERIMENT_LOG.md) | Dated lab log (2026-12-07 → 2026-12-08): run-by-run table with metrics and checkpoint paths, `bench_600` result and inference-scale sweep tables, and the bug register as it happened. |
 | [results/q4/CORE631.md](results/q4/CORE631.md) | Sparse-MoE host run record on the `631`-item CORE suite. |
+| **[results/INDEX.md](results/INDEX.md)** | Index of every experiment line: dates, the question it answered, headline number, which file is the published record, which scripts generated it, what stays out of git and how to regenerate it — plus the rules a new record must follow. |
+| **[RUNTIME.md](RUNTIME.md)** | The second publication track: weights + runnable encoder. Asset manifest with byte counts and SHA-256, verification numbers, how to run standalone or attach to a host engine, and the licence gate on shipping donor-derived weights. |
 | [Blog write-up](https://113636xfh.github.io/technical%20summary/platonic-grafting-capabilities-between-frozen-llms/) | Accessible narrative with the visual diagnostics (242-pair heatmap, `pos=0` sink analysis, Ridge vs Orthogonal). Start here if you are not implementing. |
 
 **Two benchmark suites, not interchangeable.** `CORE-631` scores unconstrained greedy generation, where a blind host scores `0.0%`. `bench_600` scores constrained 1-step A/B/C/D argmax, where a blind host already scores `42.7–45.2%`, so those rows are reported as `Δ` against an **in-run** blind baseline. Never compare an absolute `CORE-631` number with an absolute `bench_600` number.
+
+### Two publication tracks
+
+| Track | Artifact | Where |
+| :-- | :-- | :-- |
+| **Research** (this repository) | Mechanism, run records, scoring and training code, failure register. No weights, no binaries, no raw payload | `README.md`, [`docs/`](docs/), [`results/`](results/INDEX.md), `experiments/` |
+| **Runtime & weights** | The trained adapters, the standalone `WAV → SVE3` encoder (source + binaries + GGUF package), checksums and run instructions | [`RUNTIME.md`](RUNTIME.md), [`native/o4/`](native/o4/README.md), [`weights/README.md`](weights/README.md) |
 
 ---
 
@@ -120,8 +129,8 @@ Full details, training curve, and live API transcripts: [results/q4_o4_agent/AUD
   - `experiments/q4_text_diagnostic/` — `Q6`/`Q4`/`Q2` injection depth, 4-stream HC, MoE routing replay, and Procrustes/Rank-64 geometry diagnostics.
   - `experiments/q4_aut_legacy/` — Earlier `AuT` / `Omni` `Q6` JEPA & VJP drivers.
 - [`docs/`](docs/) — Technical report, write-gate spec (see [Documentation](#documentation) above).
-- [`results/`](results/) — Run records: `eval_27b_*_tokendyn_core631.json` for the dense hosts, [`results/q4/`](results/q4/) for the sparse-MoE CORE host, [`results/q4_aut/`](results/q4_aut/) for the small-donor line, and [`results/q4_o4_agent/`](results/q4_o4_agent/) for the 2026-12-15 `O4` Voice-Agent checkpoints, loss curve, and experiment log.
-- [`weights/`](weights/README.md) — Instructions & links for downloading our pretrained `2B` (`48.9 MB`) and `27B` (`220.1 MB`) bridge checkpoints from [Release `v0.1.0`](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.1.0), and the `Qwen4-35B-A3B` bridges (`335 MB` x2, `1.34 GB`) from [Release `v0.2.0`](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.2.0).
+- [`results/`](results/INDEX.md) — Start at [`results/INDEX.md`](results/INDEX.md): which line produced which record, what is published and what stays local. Published records: `eval_27b_*_tokendyn_core631.json` (dense hosts), [`results/q4/`](results/q4/) (sparse-MoE CORE), [`results/q4_aut/`](results/q4_aut/) (small-donor JEPA line), [`results/q4_o4_agent/AUDIO_AGENT_20261219.md`](results/q4_o4_agent/AUDIO_AGENT_20261219.md) (voice-agent suite, native encoder, speed, no-tool misfire).
+- [`weights/`](weights/README.md) — Download instructions for the pretrained `2B` (`48.9 MB`) and `27B` (`220.1 MB`) bridges from [Release `v0.1.0`](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.1.0) and the `Qwen4-35B-A3B` bridges (`335 MB` x2, `1.34 GB`) from [Release `v0.2.0`](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.2.0), plus the licence note that all of them were fitted against a research-licensed donor. The voice-agent adapters and native runtime assets are manifested in [`RUNTIME.md`](RUNTIME.md).
 
 ---
 
