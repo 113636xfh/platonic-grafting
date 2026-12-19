@@ -7,9 +7,13 @@ __pycache__/
 .ruff_cache/
 AGENTS.md
 
-# --- weights & model packages: published via GitHub Releases, never committed ---
+# --- weights & model packages: the binaries go to Hugging Face, never committed ---
+# One folder per publication ties the uploaded set to its date: page body, manifest and
+# verification record are tracked, the large binaries and local render previews are not.
 weights/*
 !weights/README.md
+!weights/*/
+!weights/*/.gitignore
 *.pt
 *.pth
 *.gguf
@@ -54,6 +58,7 @@ results/q4_aut/free_gen_probe_*.json
 # exception: the published host-side accepting patch, see native/o4/integration/
 !native/o4/integration/sve3_accept.patch
 docs/Q4_AUDIO_HANDOFF_20261218.md
+docs/O4_SKYDIVE_TRAINING.zh.md
 
 # --- working payload tree used by experiments/ (see experiments/PATHS.md) ---
 payload/

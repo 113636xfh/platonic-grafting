@@ -19,15 +19,18 @@ Two supported usages: **(a)** standalone — `WAV` in, `SVE3` embedding file out
 
 **The host LLM is never bundled.** The user supplies their own `Qwen4-35B-A3B` engine build and weights.
 
+**One folder per upload.** Everything that belongs to a single publication — the page body, the
+file manifest, and a fresh copy of the files as they stand on the server — sits under
+`weights/o4_1219/upload_20261219/`, so the uploaded set and the date are unambiguous.
+
 **Where each piece lives:** source, build, drivers and the accepting code are on **GitHub** (this
 repository); the weight packages go to **HuggingFace**, with the license files mirrored next to
-them at <https://huggingface.co/lilillk233/qwen4-35b-a3b-audio-encoder-prepreview>. [`HF_MODEL_CARD.md`](HF_MODEL_CARD.md) is the source of that page.
+them at <https://huggingface.co/lilillk233/qwen4-35b-a3b-audio-encoder-prepreview>. The page body is archived byte for byte at [`weights/o4_1219/upload_20261219/README.md`](weights/o4_1219/upload_20261219/README.md).
 
 ## 2. Reference files and checksums
 
-From `weights/o4_1219/release/verification.json` and `SHA256SUMS`. **Upload destination for the
-two GGUF packages and the two small data files is HuggingFace** (card:
-[`HF_MODEL_CARD.md`](HF_MODEL_CARD.md)); GitHub keeps source and accepting code only.
+From `weights/o4_1219/release/verification.json` and `SHA256SUMS`. **The weight packages live on
+HuggingFace**; GitHub keeps source, build files and accepting code only.
 
 | Asset | Bytes | SHA-256 |
 |---|---:|:--|

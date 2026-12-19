@@ -1,0 +1,68 @@
+{
+  "o4_native-f16.gguf": {
+    "sha256": "6d24a6f7156ef03e3177dab75df52f2cbb5ae62e34a51b2befda93ecf9747e1b",
+    "bytes": 1964855488,
+    "tensors": 552
+  },
+  "o4_native-q8_0.gguf": {
+    "sha256": "cc5957ec85191c62aec7c0dd8b3934dfcc0fec8bf95940de71ec793ca517d560",
+    "bytes": 1081304256,
+    "tensors": 552
+  },
+  "f16 vs PyTorch FP32": {
+    "audio_rows": 192,
+    "cosine": 0.9999825587965352,
+    "min_row_cosine": 0.9966708587677756,
+    "relative_l2": 0.0059077728440510065,
+    "max_abs": 0.08405084908008575
+  },
+  "q8_0 vs PyTorch FP32": {
+    "audio_rows": 192,
+    "cosine": 0.9991560994657142,
+    "min_row_cosine": 0.9098240983641368,
+    "relative_l2": 0.04122617261051296,
+    "max_abs": 0.3481656089425087
+  },
+  "win-q8 vs PyTorch FP32": {
+    "audio_rows": 192,
+    "cosine": 0.9991561307168513,
+    "min_row_cosine": 0.9098234985689267,
+    "relative_l2": 0.04122540413387002,
+    "max_abs": 0.3481665924191475
+  },
+  "win-000 vs PyTorch FP32": {
+    "audio_rows": 192,
+    "cosine": 0.9999824685733567,
+    "min_row_cosine": 0.9966527898972418,
+    "relative_l2": 0.005923030388251348,
+    "max_abs": 0.08426766097545624
+  },
+  "q8_0 CUDA vs CPU": {
+    "audio_rows": 192,
+    "cosine": 0.9999999999886994,
+    "min_row_cosine": 0.9999999996229944,
+    "relative_l2": 4.742005497091138e-06,
+    "max_abs": 4.0471553802490234e-05
+  },
+  "f16 CUDA vs CPU": {
+    "audio_rows": 192,
+    "cosine": 0.9999999998499776,
+    "min_row_cosine": 0.9999999751301835,
+    "relative_l2": 1.7321255789555646e-05,
+    "max_abs": 0.0002168118953704834
+  },
+  "f16-2 CUDA vs CPU": {
+    "audio_rows": 166,
+    "cosine": 0.9999999982719845,
+    "min_row_cosine": 0.9999994453202707,
+    "relative_l2": 5.878764730023505e-05,
+    "max_abs": 0.0004597902297973633
+  },
+  "second clip Q8 vs F16": {
+    "audio_rows": 166,
+    "cosine": 0.9997499385559266,
+    "min_row_cosine": 0.956368701042473,
+    "relative_l2": 0.022660054259517958,
+    "max_abs": 0.10818256437778473
+  }
+}
