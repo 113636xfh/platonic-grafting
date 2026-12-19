@@ -1,8 +1,8 @@
 # Status — This Is an Experiment, and Here Is What the Numbers Mean
 
-**Platonic Grafting is a research prototype, not a product.** Every capability in this repository was produced by fitting a small frozen bridge between two frozen models, on small hand-built datasets, and measured on small hand-built suites. The leaderboard below is the best number we have ever measured for each benchmark; the three shortcomings after it are what you actually run into when you use the thing.
+**Platonic Grafting is a research prototype, not a product.** Every capability in this repository was produced by fitting a small frozen bridge between two frozen models, on small hand-built datasets, and measured on small hand-built suites. The leaderboard below is the best number we have ever measured for each benchmark; the two shortcomings after it are what you actually run into when you use the thing.
 
-If you want to reuse the *mechanism* (one isometric seam + a frozen donor slice + a frozen host, no host weight updates), the evidence is strong. If you want to use the *voice agent* as it stands, read the three shortcomings first.
+If you want to reuse the *mechanism* (one isometric seam + a frozen donor slice + a frozen host, no host weight updates), the evidence is strong. If you want to use the *voice agent* as it stands, read the two shortcomings first.
 
 Last updated: 2026-12-19. Chinese version: [STATUS.zh.md](STATUS.zh.md).
 
@@ -47,7 +47,7 @@ Donor: `Qwen2.5-Omni-3B` audio tower + first 4 Thinker layers (`O4`, `1.05 GB` Q
 
 ---
 
-## 2. Three Shortcomings You Hit When You Actually Use It
+## 2. Two Shortcomings You Hit When You Actually Use It
 
 ### 1 — Putting audio into the conversation perturbs the host's own instruction-following
 
@@ -74,15 +74,6 @@ Practical consequence: attach audio and you also inherit a behaviour shift. Re-r
 - **Spoken repairs are mishandled about once in six:** self-correction `20/24`.
 
 And the accuracy we have is measured on easy audio: `38` distinct synthesized clips, one speaker per clip, near-field mixing over FSD50K beds at 10–22 dB. **No real microphone or telephone audio, no reverberation, no overlapping speakers, no accent sweep** (the training mix is `49.5%` Chinese, `43.0%` English, `7.5%` seventeen other languages). Where the task leaves that distribution, performance falls off a cliff: our older open-ended audio set passes `7/40` → `11/40`, `MMAU` Music sits **below** the audio-blind host (`38.0%` vs `59.0%`), and `VoiceBench_OBQA` free generation is `37.0%` — the seam delivers no world-knowledge gain there.
-
-### 3 — The parts of real use that no row above measures
-
-None of the benchmarks cover the things that decide whether a voice interface is pleasant or usable day to day:
-
-- **No streaming, no endpointing, no turn detection.** The encoder is one whole `WAV` in, one `SVE3` out (`30 ms`–`300 s`). Longer recordings cost more latency and memory, with no upper bound stress-tested. The first request after a process start pays weight unrolling and upload (`3.7 s` observed once), and the CPU backend needs `3.85 s` to encode a `6.62 s` clip — fine for batch, wrong for conversation. A conversational product needs incremental encoding plus VAD, and neither exists here.
-- **No confidence, and no way to say "I didn't catch that."** The seam emits vectors, not probabilities, and the model was never trained to abstain on audio. Combined with shortcoming 2, that is the worst pairing in this system: a mis-heard `620` is delivered as a confident argument to a real tool.
-- **The host must support exactly one exotic write, and the seam does not port.** Those vectors have to land as `5` soft tokens + `T` audio rows + `2` soft tokens **replacing** the host's layer-2 four-stream state (`SVE3`, replace mode). An engine that cannot do that has to implement it first. And every `(donor, host)` pair currently needs its own fit — attaching a new host with one map instead of a retrain is an open question, not a feature.
-- **Multi-turn voice is barely covered, and long answers are still host-bound.** `3` streamed multi-turn bare-audio requests passed; that is the whole dataset. Long answers are dominated by host generation speed — the encoder stopped being the bottleneck on 2026-12-19 (`95 ms` per clip, `39.8×` faster), so the remaining latency budget is the LLM's.
 
 ---
 
