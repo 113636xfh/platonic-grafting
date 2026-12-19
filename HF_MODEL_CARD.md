@@ -14,7 +14,7 @@ tags:
 language:
 - zh
 - en
-pretty_name: Platonic Grafting O4 — native audio encoder weights for a frozen Qwen4-35B-A3B host
+pretty_name: Platonic Grafting O4 (pre-preview) — native audio encoder weights for a frozen Qwen4-35B-A3B host
 ---
 
 # Platonic Grafting O4 · Speech encoder for Qwen4-35B-A3B
@@ -38,9 +38,11 @@ run record: [`AUDIO_AGENT_20261219.md`](https://github.com/113636xfh/platonic-gr
 |---|---:|:--|---|
 | `o4_native-f16.gguf` | `1,964,855,488` | `6d24a6f7156ef03e3177dab75df52f2cbb5ae62e34a51b2befda93ecf9747e1b` | **Recommended.** `552` tensors: mel front end, 32-layer `Qwen2.5-Omni-3B` audio tower, tower→text projection, first 4 Thinker layers, 18 template rows (15 prefix and 3 suffix), and our trained bridge + 7 boundary soft tokens (FP32). The `r=64` LoRA (29 pairs) is already merged |
 | `o4_native-q8_0.gguf` | `1,081,304,256` | `cc5957ec85191c62aec7c0dd8b3934dfcc0fec8bf95940de71ec793ca517d560` | Same graph, Q8_0. Smaller on disk, but **worst single-row cosine vs the FP32 reference drops to `0.910`**; prefer F16 when you can afford it |
-| `pilot_32.npz` | `95,898,306` | `ace57feba4997178288ab72af87ecb5241d8b214cc19cfc113c22cfc6b788c53` | The adapter the F16 package was exported from (`step 32` of the paired multi-voice update). Optional for re-exporting this checkpoint |
-| `SHA256SUMS` | `171` | — | checksums of the two packages |
+| `pilot_32.npz` | `95,898,306` | `ace57feba4997178288ab72af87ecb5241d8b214cc19cfc113c22cfc6b788c53` | The adapter the F16 package was exported from (`step 32` of the paired multi-voice update), as **unmerged** FP32 seam parameters. Not read at inference — optional, for re-exporting at another step. See [Why the adapter is a separate file](#why-the-adapter-checkpoint-is-a-separate-file) |
+| `SHA256SUMS` | `171` | — | checksums of the two GGUF packages (`sha256sum -c SHA256SUMS`) |
+| `SHA256SUMS.npz` | `79` | — | checksum of `pilot_32.npz`, kept in a separate file so `SHA256SUMS` still verifies when only the two packages are downloaded |
 | `verification.json` | `2,048` | — | numerical acceptance against an independent PyTorch FP32 run, including whole-clip and worst-row cosine similarities |
+| `NOTICE` · `QWEN-LICENSE.txt` · `QWEN-DERIVATIVE-CHANGES.md` | — | — | the licence set, mirrored from [`legal/`](https://github.com/113636xfh/platonic-grafting/tree/main/legal). Required when you redistribute these weights |
 
 The source audio corpora are excluded. The [GitHub runtime manifest](https://github.com/113636xfh/platonic-grafting/blob/main/RUNTIME.md) lists the same package hashes.
 
@@ -55,7 +57,15 @@ The source audio corpora are excluded. The [GitHub runtime manifest](https://git
 
 ## Encode a clip on CPU
 
-Download `o4_native-f16.gguf` from **Files and versions**. Put it and your own `clip.wav` (16 kHz PCM16, 30 ms to 300 s) in the current directory. On Linux, use CMake 3.18+, a C++17 compiler and OpenMP. The following check needs only the F16 file.
+Download `o4_native-f16.gguf` from **Files and versions**, or with the CLI:
+
+```bash
+huggingface-cli download lilillk233/qwen4-35b-a3b-audio-encoder-prepreview \
+  o4_native-f16.gguf SHA256SUMS --local-dir .
+sha256sum -c SHA256SUMS
+```
+
+Put the package and your own `clip.wav` (16 kHz PCM16, 30 ms to 300 s) in the current directory. On Linux, use CMake 3.18+, a C++17 compiler and OpenMP. The following check needs only the F16 file.
 
 ```bash
 echo "6d24a6f7156ef03e3177dab75df52f2cbb5ae62e34a51b2befda93ecf9747e1b  o4_native-f16.gguf" | sha256sum -c -
@@ -77,6 +87,21 @@ For CUDA, configure a separate build with `-DO4_CUDA=ON` and set `CMAKE_CUDA_ARC
 A record is `5 int32 header fields + n_rows × 8192 float32`, where
 `n_rows = audio_tokens + 7`: the **first 5 and last 2 rows are trained boundary soft tokens**
 shipped inside the package. Insert them exactly once.
+
+### Why the adapter checkpoint is a separate file
+
+The GGUF is a **finished runtime artifact**: every trained piece is already folded into the
+weights the encoder reads. The `r=64` LoRA is merged into the audio tower and the four Thinker
+layers; the bridge and the boundary soft tokens are stored as FP32 tensors. Running speech input
+needs only the GGUF — `pilot_32.npz` would not change one bit of the output.
+
+The `.npz` holds the **same parameters before merging**, in FP32: bridge `W_base (2048×8192)` and
+`b_base`, Rank-32 delta factors `a (2048×32)` / `b (32×8192)`, depthwise Conv1d `(8192×1×3)` with
+its gate, the `7` boundary soft tokens, and `29` LoRA `A`/`B` pairs (`r=64`, `alpha=64`) over the
+audio projection and the four Thinker layers, plus the `inject_layer = 2` and boundary-position
+metadata. Take it if you want to re-export at a **different** adapter step, re-merge LoRA at
+another rank, or audit the merged numbers instead of trusting the quantised package — it is what
+`export_audio_encoder5.py --adapter` consumes when rebuilding from a source model.
 
 ## Measured behavior
 

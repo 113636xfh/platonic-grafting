@@ -1,6 +1,6 @@
 # Breeze O4 音频子进程
 
-GitHub v0.3.0 提供源码，GGUF 权重计划发布到 Hugging Face。参见[权重清单](../../RUNTIME.md)和[模型卡草稿](../../HF_MODEL_CARD.md)。独立编码只需自行编译的程序和一个 GGUF，推荐 F16。输出是 SVE3 嵌入文件，生成转写、回答或工具调用还需要另行接入宿主。
+GitHub v0.3.0 提供源码，GGUF 权重准备发布到 Hugging Face：<https://huggingface.co/lilillk233/qwen4-35b-a3b-audio-encoder-prepreview>。参见[权重清单](../../RUNTIME.md)和[模型卡](../../HF_MODEL_CARD.md)。独立编码只需自行编译的程序和一个 GGUF，推荐 F16。输出是 SVE3 嵌入文件，生成转写、回答或工具调用还需要另行接入宿主。
 
 ## 运行
 

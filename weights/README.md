@@ -79,7 +79,7 @@ These load through `q4_multi.py` / `q4_eval_core.py`, **not** `infer_graft.py`: 
 
 ## Voice-Agent Adapters and Native Runtime (second track)
 
-**Planned for Hugging Face.** The [draft model card](../HF_MODEL_CARD.md) describes the O4 files. GitHub hosts the [encoder source](../native/o4/README.md) and [integration guide](../native/o4/integration/SVE3_CONTRACT.md). See the [runtime manifest](../RUNTIME.md) for checksums and licensing.
+**Staged for Hugging Face** as <https://huggingface.co/lilillk233/qwen4-35b-a3b-audio-encoder-prepreview> (page source: [`HF_MODEL_CARD.md`](../HF_MODEL_CARD.md)). GitHub hosts the [encoder source](../native/o4/README.md) and [integration guide](../native/o4/integration/SVE3_CONTRACT.md). See the [runtime manifest](../RUNTIME.md) for checksums and licensing.
 
 | Asset | Size | Destination | What it is |
 |---|---:|---|---|

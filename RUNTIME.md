@@ -1,6 +1,6 @@
 # O4 audio runtime and weights
 
-**Release status** · [v0.3.0](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.3.0) contains source only. The GGUF packages and adapter are planned for Hugging Face. The manifest below describes the local reference build. The [model card](HF_MODEL_CARD.md) is a draft.
+**Release status** · [v0.3.0](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.3.0) contains source only. The GGUF packages and the adapter are staged for Hugging Face, to be published as <https://huggingface.co/lilillk233/qwen4-35b-a3b-audio-encoder-prepreview>. The manifest below describes the local reference build, which is byte-for-byte what was uploaded. The [model card](HF_MODEL_CARD.md) is the source of the Hugging Face page.
 
 Record index and the research track: [`results/INDEX.md`](results/INDEX.md). Measured numbers and their limits: [`STATUS.md`](STATUS.md).
 
@@ -22,7 +22,7 @@ Two supported usages: **(a)** standalone — `WAV` in, `SVE3` embedding file out
 
 **Where each piece lives:** source, build, drivers and the accepting code are on **GitHub** (this
 repository); the weight packages go to **HuggingFace**, with the license files mirrored next to
-them. The HuggingFace page is drafted at [`HF_MODEL_CARD.md`](HF_MODEL_CARD.md).
+them at <https://huggingface.co/lilillk233/qwen4-35b-a3b-audio-encoder-prepreview>. [`HF_MODEL_CARD.md`](HF_MODEL_CARD.md) is the source of that page.
 
 ## 2. Reference files and checksums
 
@@ -39,6 +39,8 @@ two GGUF packages, `pilot_32.npz` and the two small data files is HuggingFace** 
 | `strata_audio.cpp` / `gpu.cuh` / `CMakeLists.txt` | `51,012` / `13,515` / `1,295` | `0e1748f9…` / `aa0619f9…` / `535cc0c6…` |
 | `worker.py` | `3,198` | `8394eb08993e007db132160e530b7fc1595bd0facd6161650b0bc9bc14846bc5` |
 | `pilot_32.npz` (adapter the F16 package was built from) | `95,898,306` | `ace57feba4997178288ab72af87ecb5241d8b214cc19cfc113c22cfc6b788c53` |
+| `SHA256SUMS` (the two GGUF packages) | `171` | — |
+| `SHA256SUMS.npz` (the adapter) | `79` | — |
 
 Numerical acceptance carried with the package (`verification.json`): F16 vs PyTorch FP32 whole-clip cosine `0.9999826` (min row `0.99667`), Q8_0 `0.9991561` (min row `0.90982`), CUDA vs CPU `0.99999999985` (F16) / `0.99999999999` (Q8_0). All 7 soft tokens are elementwise identical to the checkpoint.
 
@@ -84,9 +86,10 @@ The research repository stays MIT. The weights track is effectively **non-commer
 
 ## 5. Publication checklist for this track
 
-1. Create the Hugging Face model repository and enable large-file storage.
+1. Create the Hugging Face model repository and enable large-file storage. — **done**:
+   <https://huggingface.co/lilillk233/qwen4-35b-a3b-audio-encoder-prepreview>.
 2. Upload the weights: `o4_native-f16.gguf`, `o4_native-q8_0.gguf`, `pilot_32.npz`, `SHA256SUMS`,
-   `verification.json`. Nothing runnable goes there — no source, no binaries.
+   `SHA256SUMS.npz`, `verification.json`. Nothing runnable goes there — no source, no binaries.
 3. Use [`HF_MODEL_CARD.md`](HF_MODEL_CARD.md) as the repo `README.md`: it already carries the Qwen
    Research License front matter, the checksums, the measured results with their `n`, and the
    limitations. Confirm the base model is
