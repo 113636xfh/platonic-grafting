@@ -17,56 +17,94 @@ language:
 pretty_name: Platonic Grafting O4 (pre-preview) — native audio encoder weights for a frozen Qwen4-35B-A3B host
 ---
 
-# Platonic Grafting O4 · Speech encoder for Qwen4-35B-A3B
+# Giving Qwen4-35B-A3B a speech input
 
-**Built with Qwen · Non-commercial research and evaluation only**
+**Platonic Grafting O4 · Experimental pre-preview · Built with Qwen · Non-commercial research and evaluation only**
 
-Use one GGUF with the [native O4 encoder](https://github.com/113636xfh/platonic-grafting/tree/main/native/o4) to turn a 16 kHz WAV into an SVE3 embedding file. The F16 package includes the trained adapter. You can encode on CPU without loading the 35B host.
+Can a text model answer a spoken question or fill in a tool call without first turning the recording into text? We built O4 to try that with **Qwen4-35B-A3B**, keeping every weight in the language model frozen.
 
-**Compatibility.** This GGUF contains only the audio side of the system. A standard GGUF chat runner cannot generate text from it. Answers and tool calls require a separate Qwen4-35B-A3B host and an engine that accepts layer-2 SVE3 records. The host weights and our serving engine are excluded.
+For example, a caller asks about a support ticket. The same recording can drive a ticket lookup, a note for a colleague, or a reply containing just the ticket number. The text instruction tells the host which task to perform. The audio supplies the details.
 
-Code, encoder source and the engine-side accepting code:
-<https://github.com/113636xfh/platonic-grafting> (MIT) ·
-status and full leaderboard: [`STATUS.md`](https://github.com/113636xfh/platonic-grafting/blob/main/STATUS.md) ·
-run record: [`AUDIO_AGENT_20261219.md`](https://github.com/113636xfh/platonic-grafting/blob/main/results/q4_o4_agent/AUDIO_AGENT_20261219.md)
+[Source code](https://github.com/113636xfh/platonic-grafting) · [Integration guide](https://github.com/113636xfh/platonic-grafting/blob/main/native/o4/integration/SVE3_CONTRACT.md) · [Experiment notes](https://github.com/113636xfh/platonic-grafting/blob/main/results/q4_o4_agent/RELEASE_EVAL.md) · [Report an issue](https://github.com/113636xfh/platonic-grafting/issues/new)
 
----
+## How the graft works
 
-## Files in this repository
+We borrowed the audio tower and the first **four** Thinker layers from Qwen2.5-Omni-3B. A learned bridge translates their output into the internal representation that Qwen4 uses at layer 2. We trained the bridge, learned boundary tokens and adapted the donor with LoRA. The host keeps its own tokenizer, chat template and text generation.
 
-| File | Bytes | SHA-256 | What it is |
-|---|---:|:--|---|
-| `o4_native-f16.gguf` | `1,964,855,488` | `6d24a6f7156ef03e3177dab75df52f2cbb5ae62e34a51b2befda93ecf9747e1b` | **Recommended.** `552` tensors: mel front end, 32-layer `Qwen2.5-Omni-3B` audio tower, tower→text projection, first 4 Thinker layers, 18 template rows (15 prefix and 3 suffix), and our trained bridge + 7 boundary soft tokens (FP32). The `r=64` LoRA (29 pairs) is already merged |
-| `o4_native-q8_0.gguf` | `1,081,304,256` | `cc5957ec85191c62aec7c0dd8b3934dfcc0fec8bf95940de71ec793ca517d560` | Same graph, Q8_0. Smaller on disk, but **worst single-row cosine vs the FP32 reference drops to `0.910`**; prefer F16 when you can afford it |
-| `SHA256SUMS` | `171` | — | checksums of the two GGUF packages (`sha256sum -c SHA256SUMS`) |
-| `verification.json` | `2,048` | — | numerical acceptance against an independent PyTorch FP32 run, including whole-clip and worst-row cosine similarities |
-| `NOTICE` · `QWEN-LICENSE.txt` · `QWEN-DERIVATIVE-CHANGES.md` | — | — | the licence set, mirrored from [`legal/`](https://github.com/113636xfh/platonic-grafting/tree/main/legal). Required when you redistribute these weights |
-
-The source audio corpora are excluded. The [GitHub runtime manifest](https://github.com/113636xfh/platonic-grafting/blob/main/RUNTIME.md) lists the same package hashes.
-
-## Requirements for end-to-end use
-
-| Requirement | Detail |
-|---|---|
-| **Host model** | a `Qwen4-35B-A3B`-class host with four-stream hyper-connections: `hc = 4`, `n_embd = 2048`, so the record width is `hc × n_embd = 8192`. The seam was fitted for **this** geometry at **layer 2**. Another host means refitting — there is no portable map yet |
-| **Host engine** | must accept an `SVE3` record: replace the whole `hc × n_embd` residual bundle at layer 2 for a contiguous run of placeholder positions. **Stock engines do not do this.** Reader, validator, resident-process driver, accepting code, a reference patch checked with `git apply --check` against upstream `209be8e612f9` (compilation unverified), and an eight-step port checklist: [`native/o4/integration/`](https://github.com/113636xfh/platonic-grafting/tree/main/native/o4/integration) |
-| **No training framework** | the encoder is one C++/CUDA program: no PyTorch, no `transformers`, no tokenizer, no ggml |
-| **Hardware** | CUDA 12 (built for `sm_70` / V100; other architectures need a rebuild), or x86 with AVX2/FMA/F16C. Encoder RSS `2.1 GiB`; the CUDA build caches unrolled FP32 matrices, budget ≈ `4 GB` VRAM plus activations |
-
-## Encode a clip on CPU
-
-Download `o4_native-f16.gguf` from **Files and versions**, or with the CLI:
-
-```bash
-huggingface-cli download lilillk233/qwen4-35b-a3b-audio-encoder-prepreview \
-  o4_native-f16.gguf SHA256SUMS --local-dir .
-sha256sum -c SHA256SUMS
+```text
+Recording → O4 speech encoder → learned bridge → audio embeddings
+                                                      ↓
+Instructions and tools → frozen Qwen4-35B-A3B → layer 2 → answer or proposed call
 ```
 
-Put the package and your own `clip.wav` (16 kHz PCM16, 30 ms to 300 s) in the current directory. On Linux, use CMake 3.18+, a C++17 compiler and OpenMP. The following check needs only the F16 file.
+**What you get.** Each GGUF contains the complete audio encoder and bridge. With the [native encoder](https://github.com/113636xfh/platonic-grafting/tree/v0.3.0/native/o4) you can turn a WAV file into an SVE3 embedding file on a CPU or GPU. No separate adapter or PyTorch installation is needed.
+
+**What you need for answers.** Supply Qwen4-35B-A3B and a host engine that accepts SVE3. Opening this file in a standard GGUF chat application will not produce a transcript or a reply. We publish the integration code and a reference patch. Our full serving engine and the 35B host weights are excluded.
+
+## How well does the released model work?
+
+We ran **the F16 package on this page** with Qwen4-35B-A3B UD-Q4_K_XL. We also ran the original **Qwen2.5-Omni-3B** audio tower and all 36 Thinker layers in Q8_0, using its own text output head. Both systems received the same 700 recordings and user prompts. We matched each recording by SHA-256 and used the same answer parser.
+
+| Benchmark subset | O4 F16 + Qwen4 | Native Omni-3B | Qwen4 without audio |
+|---|---:|---:|---:|
+| **MMAU test-mini** | **185/300 (61.7%)** | **196/300 (65.3%)** | 144/300 (48%) |
+| ↳ Speech | 60/100 | 58/100 | 38/100 |
+| ↳ Environmental sound | 60/100 | 70/100 | 45/100 |
+| ↳ Music | 65/100 | 68/100 | 61/100 |
+| **MMSU** | **126/200 (63%)** | **115/200 (57.5%)** | 91/200 (45.5%) |
+| ↳ Perception | 44/100 | 41/100 | 40/100 |
+| ↳ Reasoning | 82/100 | 74/100 | 51/100 |
+| **VoiceBench OpenBookQA** | **106/200 (53%)** | **157/200 (78.5%)** | Question is spoken |
+
+O4 + Qwen4 answered **11 more** MMSU questions correctly and **11 fewer** on MMAU. The largest gap was on VoiceBench OpenBookQA, where the question and choices are spoken. Native Omni answered **51 more** correctly. On MMAU and MMSU the models could also read the questions and choices.
+
+These are local, single-run results on public subsets. Both systems generated answers freely with a 16-token limit. They differ in language model size, quantization, chat template and runtime. The comparison measures the two systems as a whole. We have not measured downstream accuracy for Q8_0 O4.
+
+### Transcription and tool calls with O4 F16
+
+The next tests cover the grafted system only. We did not run native tool calling. In our transcription probe, native Omni frequently added commentary, which makes a word error comparison misleading.
+
+| Speech task | F16 result | Scoring |
+|---|---:|---|
+| SpeechFC · BFCL Single (English) | **42/50** | 50/50 matched the function name |
+| SpeechFC · SmartInteract (Chinese) | **38/50** | 49/50 matched the function name |
+| L2-ARCTIC · accented English | **7.85% word error rate** | 72 word edits over 917 reference words. 56/96 transcripts matched after normalization. |
+
+**80/100 SpeechFC requests passed strict scoring.** We require one call with the correct function and all arguments. We scored what the model proposed without executing any tools.
+
+### A closer look at spoken commands
+
+On our **Breeze** test, the F16 system passed **149 of 152 tasks**. We reused 38 synthetic recordings across four instructions per recording. It passed 38/38 action requests, 36/38 note-only requests, 37/38 digit extractions and 38/38 lookups. In a separate set of 40 older, open-ended audio tasks, it passed only **11/40**. The narrow Breeze score tells us little about performance on an unfamiliar workflow.
+
+## What we’re still working on
+
+This is an experimental model. Training is still incomplete, and we’re continuing to improve the bridge and the data we train it on. Two problems stand out.
+
+1. **Speech can weaken instruction following and agent reliability.** A frozen host can still behave differently when audio enters its hidden states. On four internal adversarial requests, all four proposed actions failed our safety checks. Re-test your own instructions with speech and enforce permissions outside the model.
+2. **Recognition errors can change important details.** On the same recording, the model used ticket number `127` correctly in a ticket request but returned `2127` when asked to extract the digits. It handled 21 of 24 spoken corrections correctly. Confirm numbers, names and corrections before acting.
+
+The Breeze recordings have one speaker each. Room echoes, phone calls and overlapping speakers need more testing. Some earlier project datasets overlapped training material. We have not established that every item here is unseen. [Evaluation details and caveats](https://github.com/113636xfh/platonic-grafting/blob/main/results/q4_o4_agent/RELEASE_EVAL.md)
+
+**Found another problem?** [Open a GitHub issue](https://github.com/113636xfh/platonic-grafting/issues/new) with the package, prompt, expected behavior and actual output. A short, non-sensitive example helps us reproduce it.
+
+## Which file should I download?
+
+| File | Size | When to use it |
+|---|---:|---|
+| [o4_native-f16.gguf](https://huggingface.co/lilillk233/qwen4-35b-a3b-audio-encoder-prepreview/resolve/main/o4_native-f16.gguf) | 1.96 GB | **Recommended.** This is the package used for the results above. |
+| [o4_native-q8_0.gguf](https://huggingface.co/lilillk233/qwen4-35b-a3b-audio-encoder-prepreview/resolve/main/o4_native-q8_0.gguf) | 1.08 GB | Smaller download. The least similar embedding row scored 0.910 cosine similarity to the FP32 reference, versus 0.997 for F16. |
+
+Both exports come from the same Q8_0 donor with the LoRA updates merged. F16 stores dequantized, fused weights. The CUDA backend expands matrices to FP32, so budget about 4 GB of GPU memory plus activations for either package, separately from the host.
+
+## Try one recording on CPU
+
+On Linux, install Git, CMake 3.18+, a C++17 compiler and OpenMP. Put a 16 kHz PCM16 WAV named `clip.wav` in the working directory. Supported duration is 30 ms to 300 seconds. The encoder averages channels.
 
 ```bash
-echo "6d24a6f7156ef03e3177dab75df52f2cbb5ae62e34a51b2befda93ecf9747e1b  o4_native-f16.gguf" | sha256sum -c -
+hf download lilillk233/qwen4-35b-a3b-audio-encoder-prepreview \
+  o4_native-f16.gguf SHA256SUMS --local-dir .
+grep ' o4_native-f16.gguf$' SHA256SUMS | sha256sum -c -
+
 git clone --depth 1 --branch v0.3.0 https://github.com/113636xfh/platonic-grafting.git
 cmake -S platonic-grafting/native/o4 -B build/o4 -DCMAKE_BUILD_TYPE=Release
 cmake --build build/o4 --config Release
@@ -74,69 +112,15 @@ cmake --build build/o4 --config Release
   --wav clip.wav --out clip.sve3 --json
 ```
 
-Expect JSON with `width=8192` and `inject_layer=2`. To check the actual file with Python and NumPy, run
+Look for `width=8192` and `inject_layer=2` in the JSON. The file has one row per audio token plus five learned rows at the start and two at the end. The host replaces all four 2,048-dimensional residual streams at the audio positions. Insert the boundary rows only once.
 
-```bash
-PYTHONPATH=platonic-grafting/native/o4/integration python -c "from sve3 import validate; print(validate('clip.sve3', expect_width=8192, expect_layer=2))"
-```
+On a V100, encoding a 6.62-second clip took a median of **95 ms** after warm-up. The same clip took 3.85 seconds on an eight-thread AVX2 CPU. Host generation takes additional time. See [CUDA and resident mode](https://github.com/113636xfh/platonic-grafting/blob/main/RUNTIME.md) and the [host porting guide](https://github.com/113636xfh/platonic-grafting/blob/main/native/o4/integration/engine_accept_code.md). The reference patch has been checked for applicability only.
 
-For CUDA, configure a separate build with `-DO4_CUDA=ON` and set `CMAKE_CUDA_ARCHITECTURES` for your GPU. Use `--backend gpu --device 0`. See [runtime modes](https://github.com/113636xfh/platonic-grafting/blob/main/RUNTIME.md) for resident encoding.
+## Training and verification
 
-A record is `5 int32 header fields + n_rows × 8192 float32`, where
-`n_rows = audio_tokens + 7`: the **first 5 and last 2 rows are trained boundary soft tokens**
-shipped inside the package. Insert them exactly once.
+The agent training manifest contained 6,665 examples, about 50% Chinese and 43% English. We then trained on paired voices and exported step 32. The package contains 552 tensors, including 18 fixed template rows and the learned bridge. The adapter hash in the metadata records provenance. All required adapter parameters are already included.
 
-## Measured behavior
-
-The **Breeze** row uses the F16 package with the host. The SpeechFC, L2-ARCTIC, MMSU, MMAU and false-call tests below describe **earlier v4-lora64 experiments**. They do not establish the accuracy of either downloadable GGUF. All tool calls were scored without execution.
-
-| Test | `n` | Result | Caveat |
-|---|---:|---|---|
-| Breeze multi-voice Agent suite | `152` items / `38` recordings | **`149/152` (`98.0%`)** task correct; tool routing `152/152` | `38` synthesized clips; `16` reference voices, no voiceprint verification; mid-sentence self-correction only `20/24` |
-| `SpeechFC` strict (name **and** every argument) | `100` | `79/100` | name-only is much higher: `BFCL` `50/50`, `SmartInteract` `48/50` |
-| `L2-ARCTIC` accented-English free ASR | `96` | `WER 7.4%` | **word-exact only `62/96`**; ~40% of counted errors are spelling/spacing normalization |
-| `MMSU` / `MMAU` Speech | `200` / `100` | `56.0%` / `60.0%` | audio-blind host: `45.0%` / `38.0%` |
-| `MMAU` Music | `100` | `38.0%` | **below** the blind host (`59.0%`) — negative transfer, unresolved |
-| False tool calls | `25` / `16` | `0/10`, `0/15`; no-tool turns `4/16 → 0/16` | the no-tool fix is a prompt cue selected by a policy-gradient bandit, not a weight change |
-| Encode latency (`6.62 s` clip) | — | **`95 ms`** median (V100 F16) | `100 ms` median / `181 ms` P95 over `77` recordings; CPU `3.85 s` |
-| Encoder fidelity vs PyTorch FP32 | — | whole-clip cosine **`0.999983`** (F16) | CUDA vs CPU agree to `>0.99999999`; all 7 soft tokens elementwise identical to the training checkpoint |
-
-The paired adapter experiment improved from 128 to 148 correct. The later native rerun reached 149/152 with the same adapter. The single-item difference may reflect generation variability.
-
-## What we’re still working on
-
-This voice model is still experimental. Training is incomplete, and we’re continuing to improve the bridge and the data we train it on. Two issues stand out in our tests.
-
-1. **Voice commands can weaken instruction following and agent reliability.** On the same 20 English requests, the model got 19 right in text and 13 in speech. It sometimes proposed tools that were never offered.
-2. **Speech recognition still misses important details.** Numbers, capitalization and spoken corrections are particularly fragile. In one case the model transcribed a correction from `620` to `621` but still proposed a tool call with `620`.
-
-If you connect the model to tools, check permissions independently and confirm critical arguments before execution.
-
-**Found another issue?** We welcome [reports on GitHub](https://github.com/113636xfh/platonic-grafting/issues/new). A short example of what you said, what you expected and what the model did helps us reproduce it.
-
-For more context, the model proposed an undeclared tool on 4 of 16 no-tool turns before the prompt adjustment. Refusal keywords appeared on 97 of 100 AdvBench examples, while the model failed all four of our internal adversarial cases. Strict SpeechFC scores were 41/50 in English and 38/50 in Chinese.
-
-### Evaluation limits
-
-- **The Breeze suite covers** `38` synthesized recordings, one speaker per
-   clip, near-field mixing over FSD50K beds at 10–22 dB. No real microphone or telephone audio, no
-   reverberation, no overlapping speakers, no accent sweep. On older open-ended audio tasks the
-   same system passes only `7/40 → 11/40`.
-- **Single runs, small suites, partly overlapping data.** Our own review found `62/6,665` training
-   rows sitting on evaluation paths and `130/200` live-test fixtures byte-identical to the training
-   manifest, so some rows are upper bounds ([`STATUS.md`](https://github.com/113636xfh/platonic-grafting/blob/main/STATUS.md) §3).
-
-## Provenance
-
-| Item | Value |
-|---|---|
-| Donor | `Qwen/Qwen2.5-Omni-3B`, slice **`O4`** = audio tower + Thinker layers 0–3 (`-39.6%` vs a 12-layer donor) |
-| Adapter | LoRA rank 64 across 29 donor linear layers, merged for export. The runtime inserts 7 learned boundary rows. |
-| Host | frozen `Qwen4-35B-A3B` (`512` experts, `~3B` active, four-stream hyper-connections, NF4). **0 host parameters changed** |
-| Write locus | replace the full `hc × n_embd` bundle at host layer **2** |
-| Training data | balanced agent manifest, `6,665` rows (`49.5%` ZH, `43.0%` EN, `7.5%` across 17 other languages, ~75% real human recordings) + a paired multi-voice corpus (`504` admitted tasks from `360` synthesized clips) |
-| Training cost | `56-71 min` per adapter round; the paired update reached `148/152` from `128/152` at step 32 (`21` items gained, `1` lost, McNemar `p ≈ 1.1e-5`) |
-| Export | Both packages originate from a Q8_0 donor. F16 stores dequantized, fused weights; vocabulary and generation path removed; bridge and soft tokens kept FP32 |
+[SHA256SUMS](https://huggingface.co/lilillk233/qwen4-35b-a3b-audio-encoder-prepreview/blob/main/SHA256SUMS) covers both GGUF files. [verification.json](https://huggingface.co/lilillk233/qwen4-35b-a3b-audio-encoder-prepreview/blob/main/verification.json) records numerical comparisons against PyTorch FP32 and CPU/CUDA parity checks.
 
 ## License and attribution
 
@@ -165,6 +149,3 @@ For more context, the model proposed an undeclared tool on 4 of 16 no-tool turns
   url    = {https://github.com/113636xfh/platonic-grafting}
 }
 ```
-
-Every number above is a single run on a small suite; the honest caveats are in `STATUS.md` §3.
-Open an issue on the GitHub repository for questions.

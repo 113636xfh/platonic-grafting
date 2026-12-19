@@ -16,24 +16,26 @@ We connected the audio tower and first four Thinker layers of Qwen2.5-Omni-3B to
 
 ### What we measured
 
-The tool evaluations score proposed calls without executing them. Each row names the configuration used.
+We ran the [released F16 package](https://huggingface.co/lilillk233/qwen4-35b-a3b-audio-encoder-prepreview) with Qwen4-35B-A3B on five public benchmark subsets. For MMAU and MMSU, we repeated the same questions without audio.
 
-| Experiment | Result | How to read it |
+| Task | Result | Context |
 |---|---|---|
-| Breeze voice agent · pilot-32, native F16 | **149/152** tasks correct | 38 synthetic recordings reused across four tasks each. Spoken corrections succeeded in 20/24 cases. |
-| SpeechFC · v4-lora64 | **79/100** strict calls | Both name and arguments had to match. English 41/50, Chinese 38/50. |
-| L2-ARCTIC · v4-lora64 | **7.4%** word error rate | Only 62/96 transcripts matched exactly. |
-| MMAU · v4-lora64 | Speech **60%**, music **38%** | Without audio the host scored 38% and 59% respectively on 100 items per subset. Audio hurt music performance. |
-| Encoder only · F16 on V100 | **95 ms** median for a 6.62 s clip | Across 77 recordings the median was 100 ms and P95 was 181 ms. Generation time is separate. |
+| MMAU test-mini | **185/300 (61.7%)** | 144/300 without audio |
+| MMSU | **126/200 (63%)** | 91/200 without audio |
+| VoiceBench OpenBookQA | **106/200 (53%)** | The question and options were spoken |
+| SpeechFC | **80/100** strict calls | English 42/50, Chinese 38/50. We scored calls without executing them. |
+| L2-ARCTIC | **7.85%** word error rate | 56/96 normalized transcripts matched exactly |
+| Breeze voice agent · internal | **149/152** | 38 synthetic clips reused across four tasks. Spoken corrections succeeded in 21/24 cases. |
+| Encoder only · F16 on V100 | **95 ms** median for a 6.62 s clip | Across 77 recordings the median was 100 ms and P95 was 181 ms. |
 
-The paired adapter update improved Breeze from **128 to 148** correct. A later runtime rerun reached 149 with the same adapter. We attribute no gain to that one-item difference. Some evaluation data overlapped training data. See the [run record](results/q4_o4_agent/AUDIO_AGENT_20261219.md) and [data audit](STATUS.md).
+See the [same-input comparison with the full Qwen2.5-Omni-3B donor](results/q4_o4_agent/RELEASE_EVAL.md), [voice-agent run record](results/q4_o4_agent/AUDIO_AGENT_20261219.md) and [data audit](STATUS.md). Samples are small and training overlap has not been ruled out.
 
 ### What we’re still working on
 
 This voice model is still experimental. Training is incomplete, and we’re continuing to improve the bridge and the data we train it on. Two issues stand out in our tests.
 
-1. **Voice commands can weaken instruction following and agent reliability.** On the same 20 English requests, the model got 19 right in text and 13 in speech. It sometimes proposed tools that were never offered.
-2. **Speech recognition still misses important details.** Numbers, capitalization and spoken corrections are particularly fragile. In one case the model transcribed a correction from `620` to `621` but still proposed a tool call with `620`.
+1. **Voice commands can weaken instruction following and agent reliability.** The F16 system failed all four of our internal adversarial cases.
+2. **Speech recognition still misses important details.** Numbers, capitalization and spoken corrections are particularly fragile. The same recording yielded ticket `127` in an action request and `2127` in a digit extraction task.
 
 If you connect the model to tools, check permissions independently and confirm critical arguments before execution.
 
@@ -44,11 +46,11 @@ If you connect the model to tools, check permissions independently and confirm c
 | Goal | Start here | What you need |
 |---|---|---|
 | Check the audio record format | [Seven local tests](#check-the-record-format) | Python and NumPy |
-| Encode a WAV file | [Native O4 encoder](#encode-a-wav-file) | C++ build and one O4 GGUF. **Hugging Face publication is pending.** |
+| Encode a WAV file | [Native O4 encoder](#encode-a-wav-file) | C++ build and one O4 GGUF. [Download F16 or Q8_0](https://huggingface.co/lilillk233/qwen4-35b-a3b-audio-encoder-prepreview/tree/main) |
 | Generate answers or tool calls | [Host integration guide](native/o4/integration/engine_accept_code.md) | Your own Qwen4-35B-A3B weights and a compatible engine |
 | Reproduce earlier experiments | [Bridge checkpoints and commands](weights/README.md) | Dense bridges in [v0.1.0](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.1.0) or sparse MoE bridges in [v0.2.0](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.2.0) |
 
-The earlier bridge checkpoints cannot substitute for the O4 GGUF. See the [weight manifest](RUNTIME.md) and [draft Hugging Face model card](HF_MODEL_CARD.md).
+The earlier bridge checkpoints cannot substitute for the O4 GGUF. See the [weight manifest](RUNTIME.md) and [Hugging Face model card](HF_MODEL_CARD.md).
 
 ## How speech reaches the model
 

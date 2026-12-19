@@ -1,6 +1,6 @@
 # O4 audio runtime and weights
 
-**Release status** · [v0.3.0](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.3.0) contains source only. The GGUF packages and the adapter are staged for Hugging Face, to be published as <https://huggingface.co/lilillk233/qwen4-35b-a3b-audio-encoder-prepreview>. The manifest below describes the local reference build, which is byte-for-byte what was uploaded. The [model card](HF_MODEL_CARD.md) is the source of the Hugging Face page.
+The [O4 pre-preview](https://huggingface.co/lilillk233/qwen4-35b-a3b-audio-encoder-prepreview) includes two GGUF packages with the adapter merged. The [v0.3.0 source release](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.3.0) contains the encoder and integration code. See [F16 benchmark results](results/q4_o4_agent/RELEASE_EVAL.md) and the [model card](HF_MODEL_CARD.md).
 
 Record index and the research track: [`results/INDEX.md`](results/INDEX.md). Measured numbers and their limits: [`STATUS.md`](STATUS.md).
 
@@ -81,32 +81,8 @@ Consequences for how this track is published:
 
 The research repository stays MIT. The weights track is effectively **non-commercial** as long as the donor is Qwen2.5-Omni-3B; if a permissively licensed donor is swapped in later, the package licence changes with it. This is stated in the HuggingFace card itself, not only here — see `HF_MODEL_CARD.md` § "License and attribution".
 
-## 5. Publication checklist for this track
+## 5. Integration and validation
 
-1. Create the Hugging Face model repository and enable large-file storage. — **done**:
-   <https://huggingface.co/lilillk233/qwen4-35b-a3b-audio-encoder-prepreview>.
-2. Upload the weights: `o4_native-f16.gguf`, `o4_native-q8_0.gguf`, `SHA256SUMS`, `verification.json`. Nothing runnable goes there — no source, no binaries.
-3. Use [`HF_MODEL_CARD.md`](HF_MODEL_CARD.md) as the repo `README.md`: it already carries the Qwen
-   Research License front matter, the checksums, the measured results with their `n`, and the
-   limitations. Confirm the base model is
-   `Qwen/Qwen2.5-Omni-3B`.
-4. Mirror the licence set into that repo so the weights page is self-contained:
-   [`legal/QWEN-LICENSE.txt`](legal/QWEN-LICENSE.txt) (verbatim agreement),
-   [`legal/NOTICE`](legal/NOTICE) (the attribution §3 c demands),
-   [`legal/QWEN-DERIVATIVE-CHANGES.md`](legal/QWEN-DERIVATIVE-CHANGES.md) (what we changed in the
-   donor weights, §3 b). The repository's own `LICENSE` stays MIT and covers code only.
-5. After verification, add the public model URL to the README, this manifest, the weights guide and the v0.3.0 release notes.
-6. Engine integration ships as **code, not as an engine**:
-   [`native/o4/integration/`](native/o4/integration/SVE3_CONTRACT.md) carries the contract, the
-   reader/validator, the resident driver, the accepting hunks we run, the port checklist, and
-   `sve3_accept.patch` — `112` lines **written against upstream `main` `209be8e612f9` as a
-   standalone addition** (not lifted from our fork, so it exposes no other engine feature),
-   `git apply --check`-clean on two fresh worktrees of that commit, with every symbol it calls
-   present in that tree. It has **not** been compile-tested there, and it excludes the serving-layer
-   plumbing. Neither the engine's source nor its binary is part of this release.
-7. Re-check in the card text which training step and which evaluation the published package came from:
-   selected on, and that its suite is `38` recordings — so nobody reads `98.0%` as a general
-   capability number.
-8. After upload, download the published files on a machine that never built them and pass
-   `native/o4/verify.py` and `native/o4/integration/test_accept.py`. Until that passes, the
-   packages are not certified as usable by third parties.
+The [integration directory](native/o4/integration/SVE3_CONTRACT.md) includes the reader, validator, resident driver and reference patch. The patch passed `git apply --check` against upstream commit `209be8e612f9`. It still needs compilation and serving integration. The host engine is excluded.
+
+To check a download, compare the package hash with the manifest above. Build the encoder from v0.3.0, encode your own WAV, and validate the resulting file with [sve3.validate](native/o4/integration/sve3.py). The repository’s [acceptance test](native/o4/integration/test_accept.py) also checks row layout and reproducibility when supplied a runtime directory and two WAV files.

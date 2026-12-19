@@ -1,5 +1,7 @@
 # Status — This Is an Experiment, and Here Is What the Numbers Mean
 
+> See the [F16 release evaluation](results/q4_o4_agent/RELEASE_EVAL.md) for five public benchmarks on the downloadable package. This page preserves results across training stages.
+
 **Platonic Grafting is a research prototype, not a product.** Every capability in this repository was produced by fitting a small frozen bridge between two frozen models, on small hand-built datasets, and measured on small hand-built suites. The leaderboard below is the best number we have ever measured for each benchmark; the two shortcomings after it are what you actually run into when you use the thing.
 
 If you want to reuse the *mechanism* (one isometric seam + a frozen donor slice + a frozen host, no host weight updates), the evidence is strong. If you want to use the *voice agent* as it stands, read the two shortcomings first.
@@ -16,7 +18,7 @@ Donor: `Qwen2.5-Omni-3B` audio tower + first 4 Thinker layers (`O4`, `1.05 GB` Q
 
 | Benchmark / test | `n` | **Best** | Configuration | Scoring and caveat |
 |---|---:|---:|:--|:--|
-| Breeze multi-voice Agent suite | 152 | **`149/152` (`98.0%`)** | pilot-32 adapter, native F16 encoder, thinking off | 38 distinct recordings × 4 tasks. Sub-scores: command execution `37/38`, note-only `36/38`, digit extraction `37/38`, table lookup `38/38`, spoken self-correction `20/24` |
+| Breeze multi-voice Agent suite | 152 | **`149/152` (`98.0%`)** | pilot-32 adapter, native F16 encoder, thinking off | 38 distinct recordings × 4 tasks. Sub-scores: command execution `38/38`, note-only `36/38`, digit extraction `37/38`, table lookup `38/38`, spoken self-correction `21/24` |
 | Breeze tool routing | 152 | **`152/152` (`100%`)** | same | Correct function chosen; arguments are scored separately |
 | `SpeechFC_BFCL_Single` (EN tool call) | 50 | **`50/50` function name** | `v4-lora64` | Strict name **+ all arguments**: `41/50` |
 | `SpeechFC_SmartInteract` (ZH tool call) | 50 | **`48/50` (`96.0%`) function name** | `v4-lora64` | Strict name + all arguments: `38/50` |
@@ -71,7 +73,7 @@ Practical consequence: attach audio and you also inherit a behaviour shift. Re-r
 
 - **Word-exact transcripts are only `62/96` (`64.6%`).** Roughly one transcript in three is not word-perfect. Our own audit found that about 40% of the counted errors were spelling/spacing/contraction normalisation rather than mis-hearing — academically a mitigating factor, to a user an irrelevant one: what arrives at the tool is still the wrong string.
 - **Numbers are the fragile class, and numbers are what agents act on.** Real failures we recorded: a target of `127` answered as `2127`, then `217`; a transcript that correctly read `620 → 621` while the issued command still carried `620`; `70 → 62`, `8500000 → 8510000`, `1500 → 15000`, `AA → Aa`, and case distinctions (`River`) simply lost. Strict argument accuracy — the metric that actually gates execution — is `41/50` (EN) and `38/50` (ZH).
-- **Spoken repairs are mishandled about once in six:** self-correction `20/24`.
+- **Spoken repairs are mishandled once in eight on this set:** self-correction `21/24`.
 
 And the accuracy we have is measured on easy audio: `38` distinct synthesized clips, one speaker per clip, near-field mixing over FSD50K beds at 10–22 dB. **No real microphone or telephone audio, no reverberation, no overlapping speakers, no accent sweep** (the training mix is `49.5%` Chinese, `43.0%` English, `7.5%` seventeen other languages). Where the task leaves that distribution, performance falls off a cliff: our older open-ended audio set passes `7/40` → `11/40`, `MMAU` Music sits **below** the audio-blind host (`38.0%` vs `59.0%`), and `VoiceBench_OBQA` free generation is `37.0%` — the seam delivers no world-knowledge gain there.
 

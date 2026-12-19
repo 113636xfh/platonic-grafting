@@ -1,6 +1,6 @@
 # Pretrained Bridge Checkpoints
 
-> **Two tracks, two hosts.** Checkpoints for the *research* mechanism (the grafts below) are served from GitHub Releases of this repository. The **runtime** track — the native `WAV → SVE3` audio encoder's GGUF weight package and the voice-agent adapter checkpoint — goes to **HuggingFace**, described and manifested in [`RUNTIME.md`](../RUNTIME.md). Both tracks carry the licence set in [`legal/`](../legal/NOTICE), because every checkpoint here is derived from a Qwen Research License donor.
+> **Two tracks, two hosts.** Checkpoints for the *research* mechanism (the grafts below) are served from GitHub Releases of this repository. The **runtime** track — two GGUF packages with the adapter merged — is available on **Hugging Face**, described and manifested in [`RUNTIME.md`](../RUNTIME.md). Both tracks carry the licence set in [`legal/`](../legal/NOTICE), because every checkpoint here is derived from a Qwen Research License donor.
 >
 > **Licence note on weights.** Every checkpoint here was fitted against `Qwen/Qwen2.5-Omni-3B`, which is released under the **Qwen Research License Agreement** (non-commercial use, derivative distribution requires the agreement + change notices + a Qwen attribution `NOTICE`). The code in this repository is MIT; the weights are not. Ship the notice files with any weight download, and never bundle the host LLM or derived training audio.
 
@@ -79,12 +79,12 @@ These load through `q4_multi.py` / `q4_eval_core.py`, **not** `infer_graft.py`: 
 
 ## Voice-Agent Adapters and Native Runtime (second track)
 
-**Staged for Hugging Face** as <https://huggingface.co/lilillk233/qwen4-35b-a3b-audio-encoder-prepreview> (page source: [`HF_MODEL_CARD.md`](../HF_MODEL_CARD.md)). GitHub hosts the [encoder source](../native/o4/README.md) and [integration guide](../native/o4/integration/SVE3_CONTRACT.md). See the [runtime manifest](../RUNTIME.md) for checksums and licensing.
+**Available on Hugging Face** at <https://huggingface.co/lilillk233/qwen4-35b-a3b-audio-encoder-prepreview> (page source: [`HF_MODEL_CARD.md`](../HF_MODEL_CARD.md)). GitHub hosts the [encoder source](../native/o4/README.md) and [integration guide](../native/o4/integration/SVE3_CONTRACT.md). See the [runtime manifest](../RUNTIME.md) for checksums and licensing.
 
 | Asset | Size | Destination | What it is |
 |---|---:|---|---|
 | `o4_native-f16.gguf` | `1.96 GB` | HuggingFace | Audio tower + 4 Thinker layers + bridge + soft tokens, LoRA merged, `552` tensors |
 | `o4_native-q8_0.gguf` | `1.08 GB` | HuggingFace | Same graph quantised; worst single-row cosine `0.910`, prefer F16 |
 | `SHA256SUMS`, `verification.json` | `171 B`, `2.0 KB` | HuggingFace | Checksums and numerical acceptance data, so a user can prove their copy is the one we measured |
-| `legal/QWEN-LICENSE.txt`, `legal/NOTICE`, `legal/QWEN-DERIVATIVE-CHANGES.md` | — | both | To accompany the weights: the agreement, the required attribution, and the list of what we changed in the donor package |
+| `legal/QWEN-LICENSE.txt`, `legal/NOTICE`, `legal/QWEN-DERIVATIVE-CHANGES.md` | — | both | Included with the weights: the agreement, the required attribution, and the list of what we changed in the donor package |
 | `strata-audio` / `strata-audio.exe` | `291 KB` / `3.38 MB` | not published | Prebuilt encoder. Build from [`native/o4/`](../native/o4/README.md) instead; we do not undertake to support binaries for every platform |
