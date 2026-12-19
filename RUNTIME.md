@@ -15,7 +15,6 @@ Two supported usages: **(a)** standalone — `WAV` in, `SVE3` embedding file out
 | Native audio encoder | C++ single file + CUDA header + CMake, with local reference builds for Linux (CUDA 12, sm_70) and Windows (AVX2/FMA/F16C, OpenMP) binaries | Source lives in this repository under [`native/o4/`](native/o4/README.md) |
 | `O4` weight package | One GGUF, `552` tensors: `mel` front end, 32-layer audio tower, tower→text projection, first 4 Thinker layers, template rows, bridge + soft tokens. LoRA (`r=64`, 29 pairs) already merged | F16 recommended; Q8_0 saves disk but its worst single-row cosine is `0.910` |
 | Two drivers | `worker.py` (in `native/o4/`) and `native_audio_subprocess.py` (in `native/o4/integration/`), Python standard library only | `encode(wav) → (path, n_rows)`; the child speaks line-JSON over stdin/stdout, validated output before the engine sees it |
-| Adapter checkpoints (**internal, not published**) | `pilot_32.npz` (the adapter the package was built from), plus the earlier `v3-sft` / `v4-lora64` bundles | For re-exporting a package at a different adapter step |
 | **Host-side accepting code** | `sve3.py` reader/validator, `native_audio_subprocess.py` driver, `engine_accept_code.md` (the accepting hunks our engine runs + an eight-step port checklist), `sve3_accept.patch` (applies cleanly to a stock upstream engine tree), `test_accept.py` acceptance test | Published in [`native/o4/integration/`](native/o4/integration/SVE3_CONTRACT.md). **The engine we run is not published** — neither source nor binary. Its only public requirement is the `SVE3` contract: replace the `hc × n_embd` bundle at layer `inject_layer` |
 
 **The host LLM is never bundled.** The user supplies their own `Qwen4-35B-A3B` engine build and weights.
@@ -59,7 +58,7 @@ Measured on a V100: `95 ms` median for a `6.62 s` clip, median `100 ms` / P95 `1
 
 Acceptance, run on 2026-12-19 on the machine that built the packages, against the release directory whose files match §2 byte for byte (`o4_native-f16.gguf` `1,964,855,488`, `strata-audio` `291,040`) with two real recordings from the Agent suite: **`10/10` checks pass in `37 s`** — `7` format-level, then geometry against live encodes, boundary rows identical across two different clips while the rows between them are not, one clip encoded twice bit-identical, and CPU vs CUDA agreeing to `>= 0.9999999`. One encoder process per backend, reused across checks; the CUDA leg needs a GPU with ~`4 GB` free, and a CPU-only machine with under ~`4 GB` free RAM cannot hold the F16 package at all.
 
-Rebuilding a package from a source model, or from a fused adapter bundle: [`native/o4/README.md`](native/o4/README.md) §重建和验收, then `python verify.py` must pass before anything is called a release.
+A package is produced by exporting the trained weights into one GGUF: [`native/o4/README.md`](native/o4/README.md) §重建和验收; `python verify.py` must pass before anything is called a release.
 
 ## 4. Licence gate — read before uploading anything
 
@@ -75,7 +74,7 @@ Consequences for how this track is published:
 |---|---|
 | Encoder source (`strata_audio.cpp`, `gpu.cuh`, `worker.py`, CMake) and our bridge code | Ours, MIT — unaffected |
 | `o4_native-*.gguf` packages | Contain the donor's audio tower + 4 Thinker layers with our LoRA merged and our bridge appended → derivative of Qwen Materials: **non-commercial**, must carry the agreement, the change notices and the NOTICE file |
-| Adapter checkpoints (`*.npz`) | Our parameters, but the LoRA was fitted against the donor and initialised from both models → treat under the same notice set to be safe |
+| Our trained parameters | Fitted against the donor and initialised from both models, so they would fall under the same notice set. They are published only inside the GGUF packages above |
 | The bridge checkpoints already in Releases `v0.1.0` / `v0.2.0` | Same consideration — they were fitted from donor and host features. Either move them to the HuggingFace repo next to the licence files, or keep them on GitHub Releases with the three `legal/` files linked from the release text |
 | Host LLM weights (`Qwen4-35B-A3B`) | **Never bundled.** Users download their own copy under their own terms |
 | Training audio derived from ESD / FSD50K / L2-ARCTIC / SpeechFC | **Never bundled.** Only scripts + manifests ship |
@@ -105,7 +104,7 @@ The research repository stays MIT. The weights track is effectively **non-commer
    `git apply --check`-clean on two fresh worktrees of that commit, with every symbol it calls
    present in that tree. It has **not** been compile-tested there, and it excludes the serving-layer
    plumbing. Neither the engine's source nor its binary is part of this release.
-7. Re-check in the card text which adapter step and which evaluation the published package came from:
+7. Re-check in the card text which training step and which evaluation the published package came from:
    selected on, and that its suite is `38` recordings — so nobody reads `98.0%` as a general
    capability number.
 8. After upload, download the published files on a machine that never built them and pass

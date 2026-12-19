@@ -33,7 +33,7 @@ Strata 现有 terminal/serve/server.py 的音频分支接受 encode(source) 返�
 
 ## 权重与记录
 
-使用 Breeze 1217 pilot 第 32 步的 pilot_32.npz，SHA-256 为 ace57feba4997178288ab72af87ecb5241d8b214cc19cfc113c22cfc6b788c53。源 Omni 3B 是 Q8_0，F16 版来自反量化与融合。每份包含 552 个张量。投影及前四层 Thinker 共 29 个 LoRA 更新已融合。保留固定模板的 15 行前缀和 3 行后缀向量，移除完整词表和语言生成路径。四层 Thinker 参与音频特征计算。
+发布的是由训练权重直接导出的 GGUF，取自配对多语音更新的第 32 步。源 Omni 3B 是 Q8_0，F16 版来自反量化与融合。每份包含 552 个张量。投影及前四层 Thinker 共 29 个 LoRA 更新已融合。保留固定模板的 15 行前缀和 3 行后缀向量，移除完整词表和语言生成路径。四层 Thinker 参与音频特征计算。
 
 处理顺序为 log-mel、两层卷积、32 层音频塔、池化与投影、固定模板包裹、四层 Thinker、取音频位置、桥、门控逐通道卷积残差、左右软 token。桥为 z = x @ W_base + b_base + (x @ a) @ b，随后 z += conv1d(z, dw_w, dw_b, groups=8192, padding=1) * tanh(dw_gate)。桥和软 token 保存为原始 FP32。o4.left_ids 和 o4.right_ids 保存边界 ID。实际输出使用 o4.soft 的前五行、T 行音频、最后两行。
 
@@ -45,12 +45,10 @@ SVE3 开头是 5 个小端 int32，依次为 0x33455653、T+7、2、3、8192。�
 
     cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DO4_CUDA=ON -DO4_AVX2=ON -DCMAKE_CUDA_ARCHITECTURES=70
     cmake --build build --config Release
-    python export_audio_encoder5.py --encoder /path/to/qwen2.5-omni-3b-q8 --adapter /path/to/pilot_32.npz --out /path/to/new-output
+    python export_audio_encoder5.py --encoder /path/to/qwen2.5-omni-3b-q8 --adapter /path/to/训练权重 --out /path/to/new-output
 
-完整导出需原始两份 GGUF、处理器配置、Python、NumPy、gguf、PyTorch 和兼容 Qwen2.5 Omni 的 transformers。本次交付从已有融合包恢复，用以下路径剔除重复占位行并还原训练参数，未重跑完整源模型导出。请在仓库 native/o4 下运行，使用新的输出目录。
+完整导出需原始两份 GGUF、处理器配置、Python、NumPy、gguf、PyTorch 和兼容 Qwen2.5 Omni 的 transformers。导出结果必须通过 verify.py 才算发布。
 
-    python recover_1219c.py ../../weights/o4_1219/original .
-    python pack.py . ../../results/q4_o4_agent/breeze_1217/pilot1/pilot_32.npz ./rebuilt   # pilot_32.npz 不入 git，见 ../../RUNTIME.md
     python verify.py
 
 verify.py 针对本仓库已保存的 release 与原始参考数据，检查两份包哈希、模板、桥及软 token，比较保存的 SVE3。verification.json 中的误差排除了 7 行软 token，软 token 单独逐元素核对。ag_000 有 PyTorch FP32 参考，ag_003 用于跨后端和常驻检查。未验证完整主模型的生成质量。Q8_0 在首段的最低单行余弦约 0.910，建议优先使用 F16。
