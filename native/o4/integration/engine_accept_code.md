@@ -1,6 +1,8 @@
 # Engine-side accepting code (the part of the host that receives `SVE3`)
 
-The engine itself is not part of this release. What **is** published is the accepting改造 — the code a host engine needs in order to consume an `SVE3` record — because it is small, self-contained, and the only host-side requirement of the whole runtime. Our engine is a fork of the MIT-licensed Strata engine; these hunks are our own additions and carry the same MIT terms as this repository.
+The engine itself is not part of this release. What **is** published is the accepting code — the code a host engine needs in order to consume an `SVE3` record — because it is small, self-contained, and the only host-side requirement of the whole runtime. Our engine is a fork of the MIT-licensed Strata engine; these hunks are our own additions and carry the same MIT terms as this repository.
+
+If your tree is close to upstream, start from [`sve3_accept.patch`](sve3_accept.patch): `112` added lines over the three files below, **written against upstream `main` `209be8e612f9` as a standalone addition** — not a filtered dump of our fork's diff, so it carries no audio-LoRA, no DeepStack readout, no gradient-training hooks. Verified by `git apply --check` on two separate fresh worktrees of that commit, and by checking that every engine symbol it calls already exists there. It has **not** been compile-tested on such a build, and it contains none of the serving-layer plumbing (routing `input_audio` into placeholder slots, request validation, cache keys). Read §5 first; the patch is a head start, §5 is the requirement.
 
 Four pieces, in pipeline order.
 

@@ -56,4 +56,4 @@ verify.py 针对本仓库已保存的 release 与原始参考数据，检查两�
 
 ## 引擎侧接入
 
-本程序只产出 SVE3 记录，不改动引擎。引擎需要的接受侧改造（记录头解析、占位行位置与第 0 层置零、第 inject_layer 层整块四流替换）和参考实现、校验器、常驻子进程驱动、验收测试均在 [integration/](integration/SVE3_CONTRACT.md)，可直接移植到其它引擎。
+本程序只产出 SVE3 记录，不改动引擎。引擎需要的接受侧改造（记录头解析、占位行位置与第 0 层置零、第 inject_layer 层整块四流替换）和参考实现、校验器、常驻子进程驱动、可直接套用的补丁 `sve3_accept.patch`、验收测试均在 [integration/](integration/SVE3_CONTRACT.md)，可直接移植到其它引擎。该补丁是对上游 `main`（`209be8e612f9`）验证过 `git apply --check` 干净应用的，但没在那种构建上编译验证过，所以契约文档才是规范。

@@ -16,13 +16,19 @@ Two supported usages: **(a)** standalone — `WAV` in, `SVE3` embedding file out
 | `O4` weight package | One GGUF, `552` tensors: `mel` front end, 32-layer audio tower, tower→text projection, first 4 Thinker layers, template rows, bridge + soft tokens. LoRA (`r=64`, 29 pairs) already merged | F16 recommended; Q8_0 saves disk but its worst single-row cosine is `0.910` |
 | Two drivers | `worker.py` (in `native/o4/`) and `native_audio_subprocess.py` (in `native/o4/integration/`), Python standard library only | `encode(wav) → (path, n_rows)`; the child speaks line-JSON over stdin/stdout, validated output before the engine sees it |
 | Adapter checkpoints | `pilot_32.npz` (the adapter the package was built from), plus the earlier `v3-sft` / `v4-lora64` bundles | For re-exporting a package at a different adapter step |
-| **Host-side accepting code** | `sve3.py` reader/validator, `native_audio_subprocess.py` driver, `engine_accept_code.md` (the accepting hunks our engine runs + an eight-step port checklist), `test_accept.py` acceptance test | Published in [`native/o4/integration/`](native/o4/integration/SVE3_CONTRACT.md). **The engine itself is not published** — neither source nor binary. Its only public requirement is the `SVE3` contract: replace the `hc × n_embd` bundle at layer `inject_layer` |
+| **Host-side accepting code** | `sve3.py` reader/validator, `native_audio_subprocess.py` driver, `engine_accept_code.md` (the accepting hunks our engine runs + an eight-step port checklist), `sve3_accept.patch` (applies cleanly to a stock upstream engine tree), `test_accept.py` acceptance test | Published in [`native/o4/integration/`](native/o4/integration/SVE3_CONTRACT.md). **The engine we run is not published** — neither source nor binary. Its only public requirement is the `SVE3` contract: replace the `hc × n_embd` bundle at layer `inject_layer` |
 
 **The host LLM is never bundled.** The user supplies their own `Qwen4-35B-A3B` engine build and weights.
 
+**Where each piece lives:** source, build, drivers and the accepting code are on **GitHub** (this
+repository); the weight packages go to **HuggingFace**, with the license files mirrored next to
+them. The HuggingFace page is drafted at [`HF_MODEL_CARD.md`](HF_MODEL_CARD.md).
+
 ## 2. Asset manifest (what we ship, with checksums)
 
-From `weights/o4_1219/release/verification.json` and `SHA256SUMS`:
+From `weights/o4_1219/release/verification.json` and `SHA256SUMS`. **Upload destination for the
+two GGUF packages, `pilot_32.npz` and the two small data files is HuggingFace** (card:
+[`HF_MODEL_CARD.md`](HF_MODEL_CARD.md)); GitHub keeps source and accepting code only.
 
 | Asset | Bytes | SHA-256 |
 |---|---:|:--|
@@ -68,17 +74,41 @@ Consequences for how this track is published:
 | Encoder source (`strata_audio.cpp`, `gpu.cuh`, `worker.py`, CMake) and our bridge code | Ours, MIT — unaffected |
 | `o4_native-*.gguf` packages | Contain the donor's audio tower + 4 Thinker layers with our LoRA merged and our bridge appended → derivative of Qwen Materials: **non-commercial**, must carry the agreement, the change notices and the NOTICE file |
 | Adapter checkpoints (`*.npz`) | Our parameters, but the LoRA was fitted against the donor and initialised from both models → treat under the same notice set to be safe |
-| The bridge checkpoints already in Releases `v0.1.0` / `v0.2.0` | Same consideration — they were fitted from donor and host features; add the same notice files and a licence note in `weights/README.md` |
+| The bridge checkpoints already in Releases `v0.1.0` / `v0.2.0` | Same consideration — they were fitted from donor and host features. Either move them to the HuggingFace repo next to the licence files, or keep them on GitHub Releases with the three `legal/` files linked from the release text |
 | Host LLM weights (`Qwen4-35B-A3B`) | **Never bundled.** Users download their own copy under their own terms |
 | Training audio derived from ESD / FSD50K / L2-ARCTIC / SpeechFC | **Never bundled.** Only scripts + manifests ship |
 
-The research repository stays MIT. The weights track is effectively **non-commercial** as long as the donor is Qwen2.5-Omni-3B; if a permissively licensed donor is swapped in later, the package licence changes with it. This is worth stating in the release text, not burying.
+The research repository stays MIT. The weights track is effectively **non-commercial** as long as the donor is Qwen2.5-Omni-3B; if a permissively licensed donor is swapped in later, the package licence changes with it. This is stated in the HuggingFace card itself, not only here — see `HF_MODEL_CARD.md` § "License and attribution".
 
 ## 5. Publication checklist for this track
 
-1. Create the runtime repository (or release stream) separate from the research repository, and link both ways: research → this file, runtime → `STATUS.md` for the honest limits.
-2. Upload the manifest assets as release **assets** (not into git), publish `SHA256SUMS`, and state the encoder build flags (`-DO4_CUDA=ON -DO4_AVX2=ON`, `CMAKE_CUDA_ARCHITECTURES=70`).
-3. Add `LICENSE` (MIT, code) + `NOTICE` (Qwen attribution) + a copy of the Qwen Research License, and the change notice describing what we modified in the donor package.
-4. Ship `verification.json` and a `verify.py` run log so a user can prove their copy matches ours.
-5. Engine integration ships as **code, not as an engine**: [`native/o4/integration/`](native/o4/integration/SVE3_CONTRACT.md) carries the record contract, the reader/validator, the resident driver, the accepting hunks our engine runs, and a port checklist. Neither the engine's source nor its binary is part of this release; a user either implements the eight-step checklist in their own engine or runs the encoder standalone and feeds records to whatever they have.
-6. Re-check `pilot_32.npz` provenance in the release text: which adapter step, which evaluation it was selected on, and the fact that its suite is `38` recordings — so nobody reads `98.0%` as a general capability number.
+1. Create the HuggingFace repository — suggested id `TBD/platonic-grafting-o4` under the GitHub
+   account's HF namespace. Enable LFS for `*.gguf` / `*.npz` (each over 1 GB).
+2. Upload the weights: `o4_native-f16.gguf`, `o4_native-q8_0.gguf`, `pilot_32.npz`, `SHA256SUMS`,
+   `verification.json`. Nothing runnable goes there — no source, no binaries.
+3. Use [`HF_MODEL_CARD.md`](HF_MODEL_CARD.md) as the repo `README.md`: it already carries the Qwen
+   Research License front matter, the checksums, the measured results with their `n`, and the
+   limitations. Replace every `TBD` with the real repo id and mark the repo as derived from
+   `Qwen/Qwen2.5-Omni-3B`.
+4. Mirror the licence set into that repo so the weights page is self-contained:
+   [`legal/QWEN-LICENSE.txt`](legal/QWEN-LICENSE.txt) (verbatim agreement),
+   [`legal/NOTICE`](legal/NOTICE) (the attribution §3 c demands),
+   [`legal/QWEN-DERIVATIVE-CHANGES.md`](legal/QWEN-DERIVATIVE-CHANGES.md) (what we changed in the
+   donor weights, §3 b). The repository's own `LICENSE` stays MIT and covers code only.
+5. On GitHub, replace `TBD/platonic-grafting-o4` with the same id in `README.md`, `RUNTIME.md` §2
+   and `weights/README.md`; state the encoder build flags there
+   (`-DO4_CUDA=ON -DO4_AVX2=ON`, `CMAKE_CUDA_ARCHITECTURES=70`).
+6. Engine integration ships as **code, not as an engine**:
+   [`native/o4/integration/`](native/o4/integration/SVE3_CONTRACT.md) carries the contract, the
+   reader/validator, the resident driver, the accepting hunks we run, the port checklist, and
+   `sve3_accept.patch` — `112` lines **written against upstream `main` `209be8e612f9` as a
+   standalone addition** (not lifted from our fork, so it exposes no other engine feature),
+   `git apply --check`-clean on two fresh worktrees of that commit, with every symbol it calls
+   present in that tree. It has **not** been compile-tested there, and it excludes the serving-layer
+   plumbing. Neither the engine's source nor its binary is part of this release.
+7. Re-check `pilot_32.npz` provenance in the card text: which adapter step, which evaluation it was
+   selected on, and that its suite is `38` recordings — so nobody reads `98.0%` as a general
+   capability number.
+8. After upload, download the published files on a machine that never built them and pass
+   `native/o4/verify.py` and `native/o4/integration/test_accept.py`. Until that passes, the
+   packages are not certified as usable by third parties.

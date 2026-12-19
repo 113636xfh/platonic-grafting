@@ -1,6 +1,6 @@
 # Pretrained Bridge Checkpoints
 
-> **Two tracks.** Checkpoints for the *research* mechanism (the grafts below) are served from GitHub Releases of this repository. The **runtime** track — the native `WAV → SVE3` audio encoder, its GGUF weight package and the voice-agent adapter checkpoints — is described and manifested in [`RUNTIME.md`](../RUNTIME.md).
+> **Two tracks, two hosts.** Checkpoints for the *research* mechanism (the grafts below) are served from GitHub Releases of this repository. The **runtime** track — the native `WAV → SVE3` audio encoder's GGUF weight package and the voice-agent adapter checkpoint — goes to **HuggingFace**, described and manifested in [`RUNTIME.md`](../RUNTIME.md). Both tracks carry the licence set in [`legal/`](../legal/NOTICE), because every checkpoint here is derived from a Qwen Research License donor.
 >
 > **Licence note on weights.** Every checkpoint here was fitted against `Qwen/Qwen2.5-Omni-3B`, which is released under the **Qwen Research License Agreement** (non-commercial use, derivative distribution requires the agreement + change notices + a Qwen attribution `NOTICE`). The code in this repository is MIT; the weights are not. Ship the notice files with any weight download, and never bundle the host LLM or derived training audio.
 
@@ -77,11 +77,13 @@ These load through `q4_multi.py` / `q4_eval_core.py`, **not** `infer_graft.py`: 
 
 ## Voice-Agent Adapters and Native Runtime (second track)
 
-The `O4` audio adapters and the native encoder package are **not** research assets — they are the runnable artifact, and their manifest (bytes, SHA-256, verification numbers, how to run, licence gate) lives in [`RUNTIME.md`](../RUNTIME.md):
+The `O4` audio adapters and the native encoder package are **not** research assets — they are the runnable artifact. They are published on **HuggingFace** (`TBD/platonic-grafting-o4`; the page that goes there is [`HF_MODEL_CARD.md`](../HF_MODEL_CARD.md)), while the encoder source and the engine-side accepting code stay in this repository. Manifest, checksums and licence gate: [`RUNTIME.md`](../RUNTIME.md).
 
-| Asset | Size | What it is |
-|---|---:|---|
-| `o4_native-f16.gguf` | `1.96 GB` | Audio tower + 4 Thinker layers + bridge + soft tokens, LoRA merged, `552` tensors |
-| `o4_native-q8_0.gguf` | `1.08 GB` | Same graph quantised; worst single-row cosine `0.910`, prefer F16 |
-| `strata-audio` / `strata-audio.exe` | `291 KB` / `3.38 MB` | Standalone encoder, CUDA 12 sm_70 / Windows AVX2-FMA-F16C |
-| `pilot_32.npz` | `95.9 MB` | The adapter the F16 package was built from |
+| Asset | Size | Where | What it is |
+|---|---:|---|---|
+| `o4_native-f16.gguf` | `1.96 GB` | HuggingFace | Audio tower + 4 Thinker layers + bridge + soft tokens, LoRA merged, `552` tensors |
+| `o4_native-q8_0.gguf` | `1.08 GB` | HuggingFace | Same graph quantised; worst single-row cosine `0.910`, prefer F16 |
+| `pilot_32.npz` | `95.9 MB` | HuggingFace | The adapter the F16 package was built from (`step 32`) |
+| `SHA256SUMS`, `verification.json` | `171 B`, `2.0 KB` | HuggingFace | Checksums and numerical acceptance data, so a user can prove their copy is the one we measured |
+| `legal/QWEN-LICENSE.txt`, `legal/NOTICE`, `legal/QWEN-DERIVATIVE-CHANGES.md` | — | both | Mirrored next to the weights: the agreement, the required attribution, and the list of what we changed in the donor package |
+| `strata-audio` / `strata-audio.exe` | `291 KB` / `3.38 MB` | not published | Prebuilt encoder. Build from [`native/o4/`](../native/o4/README.md) instead; we do not undertake to support binaries for every platform |

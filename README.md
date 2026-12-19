@@ -26,7 +26,7 @@ WAV ──► strata-audio (C++/CUDA, 1.96 GB F16 GGUF, CPU or GPU) ──► SV
 | Encoder speed | **`3.79 s → 95 ms`** (`39.8×`) for a `6.62 s` clip | median `100 ms`, P95 `181 ms` over `77` recordings; CPU `3.85 s`; process memory `5.8 GiB → 2.1 GiB` |
 | End-to-end voice request | **`4794 ms → 643 ms`** (`7.45×`) | 35B host untouched |
 | Voice turns with **no tools declared** | misfire `4/16 → **`0/16`**` | a single cue selected by a policy-gradient bandit; the competing soft-token RL attempt **failed** (`5/16 → 5/16`) and its weights were not adopted |
-| Accepting code | published, four pieces + acceptance test | [`native/o4/integration/`](native/o4/integration/) |
+| Accepting code | published, four pieces + applicable patch + acceptance test | [`native/o4/integration/`](native/o4/integration/) |
 
 ### What is new here, and what did not change
 
@@ -55,9 +55,9 @@ Two honest limits, stated up front (full version in [STATUS.md](STATUS.md)):
 | Track | Artifact | Where |
 | :-- | :-- | :-- |
 | **Research** (this repository) | Mechanism, run records, training and scoring code, failure register. No weights, no binaries, no raw payload | `README.md`, [`docs/`](docs/), [`results/`](results/INDEX.md), `experiments/` |
-| **Runtime & weights** | The trained adapters, the standalone `WAV → SVE3` encoder (source + binaries + GGUF package), the host-side accepting code, checksums and run instructions | [`RUNTIME.md`](RUNTIME.md), [`native/o4/`](native/o4/README.md), [`native/o4/integration/`](native/o4/integration/), [`weights/README.md`](weights/README.md) |
+| **Runtime & weights** | The standalone `WAV → SVE3` encoder (source, build, drivers), the host-side accepting code, the GGUF weight packages and adapter checkpoints | code: [`RUNTIME.md`](RUNTIME.md), [`native/o4/`](native/o4/README.md), [`native/o4/integration/`](native/o4/integration/) · weights: HuggingFace `TBD/platonic-grafting-o4` (page draft: [`HF_MODEL_CARD.md`](HF_MODEL_CARD.md)), [`weights/README.md`](weights/README.md) |
 
-Weights go to GitHub Releases, never into the git tree. Raw audio payload stays local: it is derived from ESD, FSD50K, L2-ARCTIC and SpeechFC and is licence-encumbered.
+Weight packages go to **HuggingFace**, source and accepting code to **GitHub**; nothing binary goes into the git tree. Raw audio payload stays local: it is derived from ESD, FSD50K, L2-ARCTIC and SpeechFC and is licence-encumbered.
 
 ---
 
@@ -67,7 +67,9 @@ Weights go to GitHub Releases, never into the git tree. Raw audio payload stays 
 | :-- | :-- |
 | **[STATUS.md](STATUS.md)** | **Read first.** Best measured result per benchmark (voice-agent line and graft line), the two shortcomings in real use, the measurement caveats, and which claims we consider solid. [中文](STATUS.zh.md) |
 | **[RUNTIME.md](RUNTIME.md)** | The runtime track: asset manifest with byte counts and SHA-256, verification numbers, how to run standalone or attach to a host engine, and the licence gate on shipping donor-derived weights |
-| **[native/o4/integration/](native/o4/integration/SVE3_CONTRACT.md)** | The `SVE3` record contract, the reference reader/validator, the resident-subprocess driver, the **engine-side accepting code**, and an acceptance test |
+| **[native/o4/integration/](native/o4/integration/SVE3_CONTRACT.md)** | The `SVE3` record contract, the reference reader/validator, the resident-subprocess driver, the **engine-side accepting code** + patch, and an acceptance test |
+| **[HF_MODEL_CARD.md](HF_MODEL_CARD.md)** | The page for the HuggingFace weight repository: files with SHA-256, requirements, measured results with their `n`, limitations, licence terms |
+| **[legal/](legal/NOTICE)** | `QWEN-LICENSE.txt` (verbatim agreement), `NOTICE` (required attribution), `QWEN-DERIVATIVE-CHANGES.md` (what we changed in the donor weights) |
 | **[docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md)** | The full technical record: method and notation, bridge families, write mechanisms into dense vs four-stream hyper-connection hosts, training objectives, all result tables, the **failure-mode register** (§6), reproduction requirements (§8), open questions ranked by leverage |
 | **[results/INDEX.md](results/INDEX.md)** | Every experiment line: dates, question, headline, which file is the published record, which scripts produced it, what stays out of git and how to regenerate it |
 | **[results/q4_o4_agent/AUDIO_AGENT_20261219.md](results/q4_o4_agent/AUDIO_AGENT_20261219.md)** | Run record for 2026-12-17 → 12-19: paired multi-voice suite and its admission funnel, the `32`-step adapter update, the native encoder package and four export defects that had to be fixed, the `39.8×` speedup, the `200`-item port regression, the two reinforcement experiments |
@@ -157,10 +159,15 @@ Full run record: [results/q4_o4_agent/AUDIO_AGENT_20261219.md](results/q4_o4_age
 cd native/o4
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DO4_CUDA=ON -DO4_AVX2=ON -DCMAKE_CUDA_ARCHITECTURES=70
 cmake --build build
-./build/strata-audio --model /path/to/o4_native-f16.gguf --backend gpu --device 0 --wav clip.wav --out clip.sve3 --json
+
+# the weight package lives on HuggingFace, not in git
+huggingface-cli download TBD/platonic-grafting-o4 o4_native-f16.gguf SHA256SUMS --local-dir .
+sha256sum -c SHA256SUMS
+
+./build/strata-audio --model o4_native-f16.gguf --backend gpu --device 0 --wav clip.wav --out clip.sve3 --json
 ```
 
-`clip.sve3` is one embedding record. A host engine consumes it by replacing the `hc × n_embd` residual bundle at layer 2 for those prompt positions — the reader, validator, resident-process driver, accepting code and acceptance test are in [`native/o4/integration/`](native/o4/integration/SVE3_CONTRACT.md). Weight packages and checksums: [`RUNTIME.md`](RUNTIME.md).
+`clip.sve3` is one embedding record. A host engine consumes it by replacing the `hc × n_embd` residual bundle at layer 2 for those prompt positions — the reader, validator, resident-process driver, accepting code, an applicable patch and an acceptance test are in [`native/o4/integration/`](native/o4/integration/SVE3_CONTRACT.md). Weight packages, checksums and the download command: [`RUNTIME.md`](RUNTIME.md).
 
 ### 2. Download pretrained bridges and run inference (`Qwen3.5-2B` / `Qwen3.8-27B`)
 
@@ -196,7 +203,7 @@ Stage order is in [docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md) §8.2 (do
 ## Repository Contents
 
 - [`native/o4/`](native/o4/README.md) — standalone `WAV → SVE3` encoder: GGUF package format, exporter, packer, numerical verifier, C++/CUDA implementation (AVX2/FMA CPU, sm_70 CUDA), resident-process wrapper.
-- [`native/o4/integration/`](native/o4/integration/SVE3_CONTRACT.md) — the record contract, reference reader/validator (`sve3.py`), driver (`native_audio_subprocess.py`), **engine-side accepting code** (`engine_accept_code.md`), acceptance test (`test_accept.py`).
+- [`native/o4/integration/`](native/o4/integration/SVE3_CONTRACT.md) — the record contract, reference reader/validator (`sve3.py`), driver (`native_audio_subprocess.py`), **engine-side accepting code** (`engine_accept_code.md`) and `sve3_accept.patch` (`112` lines written against upstream `main`, `git apply --check`-clean on a fresh checkout — not compile-tested), acceptance test (`test_accept.py`).
 - `bridge.py` — `OrthogonalBridge` ($SO(d)$ & Stiefel), `TokenDynOrthBridge` (rank-64 Lie gate), closed-form SVD Procrustes initializer.
 - `graft_models.py`, `train_split_graft.py`, `infer_graft.py` — split-stream forward utilities, the end-to-end trainer, single-clip inference.
 - `graft_qwen4.py`, `q4_multi.py`, `q4_procrustes.py`, `q4_train.py`, `q4_eval_core.py` — sparse-MoE path: four-stream bundle handling, placement guards (PLE in decoder layer 1, QSA indexing every 4th token), multi-boundary ladder write, seam training, `631`-item scoring.
@@ -213,4 +220,4 @@ Stage order is in [docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md) §8.2 (do
 
 Inspired by **The Platonic Representation Hypothesis** (Huh et al., 2024), **Plato's Key** (Cheng et al., Stanford Hazy Research, 2026), and Jackie (`@latakian_`, Dec 2026). Narrative write-up with figures: [113636xfh.github.io](https://113636xfh.github.io/technical%20summary/platonic-grafting-capabilities-between-frozen-llms/); full technical record: [docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md).
 
-**Code is released under the [MIT License](LICENSE).** Shipped **weights are not MIT**: every bridge and the native package were fitted against `Qwen/Qwen2.5-Omni-3B`, which is under the **Qwen Research License Agreement** (non-commercial; redistributing a derivative requires the agreement, change notices and a Qwen attribution `NOTICE`). See [`RUNTIME.md`](RUNTIME.md) §4 for what we ship alongside the weights. The host LLM and the corpora we synthesized audio from (ESD, FSD50K, L2-ARCTIC, SpeechFC) are never bundled.
+**Code is released under the [MIT License](LICENSE).** Shipped **weights are not MIT**: every bridge and the native package were fitted against `Qwen/Qwen2.5-Omni-3B`, which is under the **Qwen Research License Agreement** — non-commercial, and redistributing a derivative requires shipping that agreement, prominent notices of what we changed, and a Qwen attribution `NOTICE`. Those three files are in [`legal/`](legal/NOTICE) and are mirrored next to the weights on HuggingFace; what the agreement obliges is worked out in [`RUNTIME.md`](RUNTIME.md) §4. The host LLM and the corpora we synthesized audio from (ESD, FSD50K, L2-ARCTIC, SpeechFC) are never bundled.

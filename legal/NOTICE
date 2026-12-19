@@ -1,0 +1,42 @@
+NOTICE
+======
+
+Platonic Grafting — research code, runtime code and shipped weights
+Copyright (c) 2026 Fuhong Xiao
+
+The **code** in this repository (research drivers, the native audio encoder, the host-side
+accepting code) is released under the MIT License, see `LICENSE`.
+
+**Model weights shipped or published from this project are not MIT.** Parts of them are
+derived from Qwen Materials:
+
+  Donor model: `Qwen/Qwen2.5-Omni-3B` — https://huggingface.co/Qwen/Qwen2.5-Omni-3B
+
+Qwen is licensed under the Qwen RESEARCH LICENSE AGREEMENT, Copyright (c) Alibaba Cloud.
+All Rights Reserved.
+
+A verbatim copy of that agreement is in [`QWEN-LICENSE.txt`](QWEN-LICENSE.txt)
+(7,387 bytes, retrieved from the model repository on 2026-12-19).
+
+What that means for the packages we publish:
+
+1. **Non-commercial.** §2 of the agreement grants use, reproduction, distribution and
+   derivative works "FOR NON-COMMERCIAL PURPOSES ONLY" (defined in §1 i as research or
+   evaluation purposes). Commercial use of the donor requires a license from Alibaba Cloud.
+2. **Redistribution conditions (§3).** Anyone redistributing these packages must
+   (a) pass on a copy of the agreement, (b) carry prominent notices of what was modified —
+   see [`QWEN-DERIVATIVE-CHANGES.md`](QWEN-DERIVATIVE-CHANGES.md), and (c) keep this
+   attribution notice in a `NOTICE` file.
+3. **"Built with Qwen" (§4 b).** If you use these materials, or outputs obtained from them,
+   to create, train, fine-tune or improve a model that you distribute, you must prominently
+   display "Built with Qwen" or "Improved using Qwen" in the related documentation.
+4. **Scope.** This notice covers `o4_native-f16.gguf`, `o4_native-q8_0.gguf`, the adapter
+   checkpoints (`pilot_32.npz`, the `v3-sft` / `v4-lora64` bundles) and, conservatively, the
+   bridge checkpoints published in Releases `v0.1.0` / `v0.2.0`, because those were
+   initialised from donor and host weights and trained on donor activations.
+
+Not included, and never redistributed here:
+
+- the host LLM (`Qwen4-35B-A3B` or any other host) — users supply their own copy under their own terms;
+- audio derived from ESD, FSD50K, L2-ARCTIC or SpeechFC — only the scripts and manifests that rebuild it are published;
+- the host engine (source or binary).
