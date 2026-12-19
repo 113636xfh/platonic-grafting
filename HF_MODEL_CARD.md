@@ -54,11 +54,15 @@ We ran **the F16 package on this page** with Qwen4-35B-A3B UD-Q4_K_XL. We also r
 | **MMSU** | **126/200 (63%)** | **115/200 (57.5%)** | 91/200 (45.5%) |
 | ↳ Perception | 44/100 | 41/100 | 40/100 |
 | ↳ Reasoning | 82/100 | 74/100 | 51/100 |
-| **VoiceBench OpenBookQA** | **106/200 (53%)** | **157/200 (78.5%)** | Question is spoken |
+| **VoiceBench OpenBookQA** · off, 16 tokens | **106/200 (53%)** | **157/200 (78.5%)** | Question is spoken |
+| ↳ OpenBookQA · off, 256 tokens | 106/200 (53%) | — | — |
+| ↳ OpenBookQA · low reasoning, 256 tokens | **158/200 (79%)** | — | — |
 
-O4 + Qwen4 answered **11 more** MMSU questions correctly and **11 fewer** on MMAU. The largest gap was on VoiceBench OpenBookQA, where the question and choices are spoken. Native Omni answered **51 more** correctly. On MMAU and MMSU the models could also read the questions and choices.
+**Reasoning changed the result on spoken questions.** With the same 256-token limit, enabling `low` reasoning improved OpenBookQA by **26 percentage points**. Of the same 200 questions, 62 changed from wrong to right and 10 from right to wrong. The original 53% run returned a single valid letter every time. No answer hit its 16-token limit.
 
-These are local, single-run results on public subsets. Both systems generated answers freely with a 16-token limit. They differ in language model size, quantization, chat template and runtime. The comparison measures the two systems as a whole. We have not measured downstream accuracy for Q8_0 O4.
+We alternated the order of `off` and `low` at temperature zero. 200/200 low-mode responses used reasoning tokens (mean 53.6). All 400 replies were single letters with no truncation. Median request time rose from 0.79 s to 3.51 s with up to four concurrent requests. The native Omni comparison used a 16-token limit. We did not run Omni under the larger budget, so compare the two systems using the 16-token rows only.
+
+With 16 tokens, O4 + Qwen4 answered 11 more MMSU questions and 11 fewer MMAU questions correctly than native Omni. On OpenBookQA, where both the question and choices are spoken, native Omni answered 51 more correctly. These are local subset results. The systems differ in size, quantization, chat template and runtime. Downstream accuracy for O4 Q8_0 remains untested.
 
 ### Transcription and tool calls with O4 F16
 

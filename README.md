@@ -22,7 +22,8 @@ We ran the [released F16 package](https://huggingface.co/lilillk233/qwen4-35b-a3
 |---|---|---|
 | MMAU test-mini | **185/300 (61.7%)** | 144/300 without audio |
 | MMSU | **126/200 (63%)** | 91/200 without audio |
-| VoiceBench OpenBookQA | **106/200 (53%)** | The question and options were spoken |
+| VoiceBench OpenBookQA · off | **106/200 (53%)** | 16-token limit. With 256 tokens and reasoning off, 106/200 (53%). |
+| VoiceBench OpenBookQA · low | **158/200 (79%)** | Same recordings, 256 tokens. Enabling reasoning gained 26 percentage points at this budget. |
 | SpeechFC | **80/100** strict calls | English 42/50, Chinese 38/50. We scored calls without executing them. |
 | L2-ARCTIC | **7.85%** word error rate | 56/96 normalized transcripts matched exactly |
 | Breeze voice agent · internal | **149/152** | 38 synthetic clips reused across four tasks. Spoken corrections succeeded in 21/24 cases. |

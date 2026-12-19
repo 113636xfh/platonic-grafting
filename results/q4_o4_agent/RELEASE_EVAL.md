@@ -18,11 +18,15 @@ We ran **the F16 package on this page** with Qwen4-35B-A3B UD-Q4_K_XL. We also r
 | **MMSU** | **126/200 (63%)** | **115/200 (57.5%)** | 91/200 (45.5%) |
 | ↳ Perception | 44/100 | 41/100 | 40/100 |
 | ↳ Reasoning | 82/100 | 74/100 | 51/100 |
-| **VoiceBench OpenBookQA** | **106/200 (53%)** | **157/200 (78.5%)** | Question is spoken |
+| **VoiceBench OpenBookQA** · off, 16 tokens | **106/200 (53%)** | **157/200 (78.5%)** | Question is spoken |
+| ↳ OpenBookQA · off, 256 tokens | 106/200 (53%) | — | — |
+| ↳ OpenBookQA · low reasoning, 256 tokens | **158/200 (79%)** | — | — |
 
-O4 + Qwen4 answered **11 more** MMSU questions correctly and **11 fewer** on MMAU. The largest gap was on VoiceBench OpenBookQA, where the question and choices are spoken. Native Omni answered **51 more** correctly. On MMAU and MMSU the models could also read the questions and choices.
+**Reasoning changed the result on spoken questions.** With the same 256-token limit, enabling `low` reasoning improved OpenBookQA by **26 percentage points**. Of the same 200 questions, 62 changed from wrong to right and 10 from right to wrong. The original 53% run returned a single valid letter every time. No answer hit its 16-token limit.
 
-These are local, single-run results on public subsets. Both systems generated answers freely with a 16-token limit. They differ in language model size, quantization, chat template and runtime. The comparison measures the two systems as a whole. We have not measured downstream accuracy for Q8_0 O4.
+We alternated the order of `off` and `low` at temperature zero. 200/200 low-mode responses used reasoning tokens (mean 53.6). All 400 replies were single letters with no truncation. Median request time rose from 0.79 s to 3.51 s with up to four concurrent requests. The native Omni comparison used a 16-token limit. We did not run Omni under the larger budget, so compare the two systems using the 16-token rows only.
+
+With 16 tokens, O4 + Qwen4 answered 11 more MMSU questions and 11 fewer MMAU questions correctly than native Omni. On OpenBookQA, where both the question and choices are spoken, native Omni answered 51 more correctly. These are local subset results. The systems differ in size, quantization, chat template and runtime. Downstream accuracy for O4 Q8_0 remains untested.
 
 ### Transcription and tool calls with O4 F16
 
@@ -36,7 +40,18 @@ The next tests cover the grafted system only. We did not run native tool calling
 
 **80/100 SpeechFC requests passed strict scoring.** We require one call with the correct function and all arguments. We scored what the model proposed without executing any tools.
 
-## Paired results
+## OpenBookQA reasoning ablation
+
+Both 256-token runs used the released F16 package, identical PCM16 recording hashes, reference letters, prompt and parser. The server stayed loaded throughout. Even-indexed requests ran off first and odd-indexed requests ran low first. Tool use was disabled. This was a repeat on the same 200 items, adding no new benchmark questions.
+
+| Mode | Correct | Single-letter outputs | Reasoning tokens, mean | Length stops | Median elapsed time |
+|---|---:|---:|---:|---:|---:|
+| off | 106 | 200 | 0 | 0 | 0.79 s |
+| low | 158 | 200 | 53.64 | 0 | 3.51 s |
+
+Correct in both modes 96, low only 62, off only 10, neither 32. Two-sided exact McNemar p = 2.69e-10. Unparseable answers count as errors. Elapsed times include contention with up to four concurrent requests. This comparison concerns decoding behavior, with the encoder weights held fixed. Every off-mode answer matched the previous 16-token run. Future training should test whether the fast path can recover correct decisions on independent spoken questions without giving up accuracy when reasoning is enabled. The cause of individual errors remains open.
+
+## Paired results at 16 tokens
 
 | Suite | Both correct | Only O4 + Qwen4 correct | Only native Omni correct | Both wrong |
 |---|---:|---:|---:|---:|
@@ -51,10 +66,10 @@ The native baseline used the original audio-to-text path with the native process
 - **Input and decoding.** We averaged channels, resampled to 16 kHz and supplied PCM16 WAV to the native encoder. Temperature was zero. We scored one completed response per condition. These are local evaluations on public datasets, with no official leaderboard submission.
 - **MMAU and MMSU.** We used the MMAU test-mini files and the MMSU files labeled `train` in our snapshot. We read sorted shards, filtered to valid multiple-choice records and shuffled within each category using Python's random generator with seed 42 per suite. Category order was speech, sound, music for MMAU and perception, reasoning for MMSU. We ran two consecutive blocks of 50 per category. We repeated each item with the same question and options and no audio. Each matched pair has the same item ID and reference.
 - **VoiceBench.** We shuffled OpenBookQA test indices with seed 42 and used two consecutive blocks of 100. The recording contains the question and options. The only text instruction asked the model to return the option letter.
-- **Choice scoring.** Reasoning was off with a 16-token limit. We parsed the first standalone uppercase A, B, C or D. Unparseable responses counted as incorrect. We did not fall back to matching option text.
+- **Choice scoring.** The original comparison used reasoning off with a 16-token limit. The separate reasoning ablation used 256 tokens. We parsed the first standalone uppercase A, B, C or D. Unparseable responses counted as incorrect. We did not fall back to matching option text.
 - **SpeechFC.** We took the first 50 distinct nonempty utterances per subset with available recordings of at most 15 seconds. We supplied up to 12 tool schemas, used low reasoning effort and allowed 256 tokens. Name accuracy checks whether the expected function appeared. Strict accuracy requires exactly one call, no extra arguments, and each value in its reference candidate list. An omitted field only passes if the empty string is allowed.
 - **L2-ARCTIC.** We reused the project's fixed 96-utterance evaluation list with reasoning off and a 48-token limit. We lowercased the text, extracted alphanumeric words with internal apostrophes, and divided total word edits by total reference words.
-- **Coverage.** For O4 this is a single pass over 896 audio examples plus 500 matched text-only controls. We did not verify zero training overlap for all subsets. See the [data audit](../../STATUS.md). Q8_0 received numerical and format checks only.
+- **Coverage.** The original O4 comparison is a single pass over 896 audio examples plus 500 matched text-only controls. We did not verify zero training overlap for all subsets. See the [data audit](../../STATUS.md). Q8_0 received numerical and format checks only.
 
 ## Separate voice-agent regression
 
