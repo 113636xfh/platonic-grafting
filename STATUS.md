@@ -30,7 +30,7 @@ Donor: `Qwen2.5-Omni-3B` audio tower + first 4 Thinker layers (`O4`, `1.05 GB` Q
 | False tool calls (15 disambiguation pairs, 10 pure-noise clips) | 25 | **`0/15`, `0/10`** | `v4-lora64` | Holds for that prompt family only |
 | False tool call when **no** tool is offered | 16 | `4/16` → **`0/16`** | cue selected by policy-gradient bandit, weights unchanged | Held-out items had already been observed failing, so this is not a blind test |
 | Encoder latency, `6.62 s` clip | — | **`95 ms`** median (V100, F16) | native CUDA process | Over 77 real recordings: median `100 ms`, P95 `181 ms`. CPU (AVX2/FMA, 8 threads): `3.85 s` |
-| End-to-end short-answer voice request | — | **`643 ms`** median (was `4794 ms`) | 35B host unchanged | 6 requests, 4 generated tokens each. Long answers are still host-bound |
+| End-to-end short-answer voice request | — | **`643 ms`** median | 35B host unchanged | 6 requests, 4 generated tokens each. Long answers are bound by host generation, not by audio |
 
 ### 1.2 Cross-model graft on dense hosts (`CORE-631`, strictly zero overlap, blind host = `0.0%`)
 
@@ -98,7 +98,7 @@ De-duplicated split-by-source datasets with published fingerprints, a fixed scor
 3. **The training objective dominates the architecture.** Pure JEPA against the host's own hidden states beat next-token SFT, **replicated twice** (one gentle SFT epoch on an already-aligned seam dropped `bench_600` from `44.2%` to `39.2%`).
 4. **The seam can be tiny and label-free.** `42.2 MB` (`8.95M` params), zero audio labels, `0–8` donor layers, `+2.8` over an in-run blind baseline.
 5. **Native inference is numerically faithful.** The C++/CUDA encoder reproduces the PyTorch FP32 reference at whole-clip cosine `0.999983` (F16) and `0.999156` (Q8_0); CPU and GPU agree to `>0.99999999`; all 7 soft tokens are elementwise identical. Q8_0's worst single-row cosine is `0.910`, so use F16.
-6. **Speed is no longer the bottleneck.** `39.8×` on the encoder (`3.79 s` → `95 ms` for a `6.62 s` clip), `7.45×` end-to-end (`4.79 s` → `0.64 s`), encoder process memory `5.8 GiB` → `2.1 GiB`.
+6. **Audio is not the cost of a voice turn.** Native encoder `95 ms` median for a `6.62 s` clip (`100 ms` median / `181 ms` P95 over `77` recordings, `3.85 s` on CPU), end-to-end short answer `643 ms` median, encoder process memory `2.1 GiB`, and the native path reproduces the reference numerics at whole-clip cosine `0.999983` (F16).
 
 ---
 

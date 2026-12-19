@@ -44,14 +44,17 @@ The same transplant also transfers on the older dense-host line: `CORE-631` over
 
 **Never compare an absolute `CORE-631` number with an absolute `bench_600` number.** `CORE-631` scores unconstrained greedy generation, where a blind host scores `0.0%`; `bench_600` scores constrained 1-step A/B/C/D argmax, where a blind host already sits at `42.7–45.2%`, so those rows are reported as `Δ` against an in-run blind baseline.
 
-### Running it is no longer the bottleneck
+### What it costs to run
 
-| | Before → after |
+The encoder is native `C++/CUDA`; these are the numbers of the shipped artifact.
+
+| | Measured |
 |---|---|
-| Encoder, `6.62 s` clip | `3.79 s → 95 ms` (`39.8×`) on V100, F16; median `100 ms` / P95 `181 ms` over `77` recordings; CPU (AVX2/FMA, 8 threads) `3.85 s` |
-| End-to-end voice request | `4 794 ms → 643 ms` (`7.45×`), host untouched, long answers still host-bound |
-| PyTorch → native port fidelity | whole-clip cosine **`0.999983`** (F16) vs the FP32 reference; `200`-item regression: Breeze `148/152` identical, `151/152` byte-identical output. The legacy open-ended set went `10/40 → 7/40`; those three regressions are reported rather than averaged away |
-| Encoder process memory | `5.8 GiB → 2.1 GiB` |
+| Encoder, `6.62 s` clip | **`95 ms`** median on V100 (F16); median `100 ms` / P95 `181 ms` over `77` real recordings |
+| Encoder, CPU backend | `3.85 s` (AVX2/FMA, 8 threads) — no GPU needed |
+| Encoder process memory | `2.1 GiB` |
+| End-to-end voice request | **`643 ms`** median, host untouched; long answers are host-bound, not audio-bound |
+| Numerical fidelity | whole-clip cosine **`0.999983`** (F16) and `0.999156` (Q8_0) against the reference implementation; CPU and GPU agree to `>0.99999999`. Q8_0's worst single row is `0.910`, so ship F16 |
 
 ### Two shortcomings you hit in real use
 
@@ -204,7 +207,7 @@ Two tracks. **Research** — mechanism, run records, training and scoring code, 
 | **[legal/](legal/NOTICE)** | `QWEN-LICENSE.txt` (verbatim agreement), `NOTICE` (required attribution), `QWEN-DERIVATIVE-CHANGES.md` (what we changed in the donor weights) |
 | **[docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md)** | Full technical record: method and notation, bridge families, write mechanisms into dense vs four-stream hyper-connection hosts, training objectives, all result tables, the **failure-mode register** (§6), reproduction requirements (§8), open questions ranked by leverage |
 | **[results/INDEX.md](results/INDEX.md)** | Every experiment line: dates, question, headline, which file is the published record, which scripts produced it, what stays out of git and how to regenerate it |
-| **[results/q4_o4_agent/AUDIO_AGENT_20261219.md](results/q4_o4_agent/AUDIO_AGENT_20261219.md)** | Run record 2026-12-17 → 12-19: paired multi-voice suite and its admission funnel, the `32`-step adapter update, the native encoder package and four export defects that had to be fixed, the `39.8×` speedup, the `200`-item port regression, the two reinforcement experiments |
+| **[results/q4_o4_agent/AUDIO_AGENT_20261219.md](results/q4_o4_agent/AUDIO_AGENT_20261219.md)** | Run record 2026-12-17 → 12-19: paired multi-voice suite and its admission funnel, the `32`-step adapter update, the native encoder package, the four export defects that had to be fixed and the optimization behind the latency numbers above, the `200`-item port regression, the two reinforcement experiments |
 | [results/q4/CORE631.md](results/q4/CORE631.md) · [results/q4_aut/EXPERIMENT_LOG.md](results/q4_aut/EXPERIMENT_LOG.md) | Sparse-MoE `CORE` run record; dated lab log for the small-donor / pure-JEPA line |
 | [docs/Q4_WRITE_GATE_SPEC.md](docs/Q4_WRITE_GATE_SPEC.md) | Where a graft may write on `Qwen4-35B-A3B` (additive vs replace, frozen vs trainable 4-way gate), with the acceptance tests that pin it |
 | [docs/AUDIO_DATA_CLEANING_CHECKLIST.md](docs/AUDIO_DATA_CLEANING_CHECKLIST.md) | The deduplication / fingerprinting procedure we now require before any number is trusted |
