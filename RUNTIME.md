@@ -57,6 +57,8 @@ Input: 16 kHz PCM16 WAV, `30 ms`–`300 s`, multichannel averaged. Output: an `S
 
 Measured on a V100: `95 ms` median for a `6.62 s` clip, median `100 ms` / P95 `181 ms` across `77` recordings, process RSS `2.1 GiB`. CPU (AVX2/FMA, 8 threads): `3.85 s` for the same clip. Q8_0 still caches FP32-unrolled matrices on GPU, budget about `4 GB` VRAM plus activations; the first request after start pays weight unrolling and upload.
 
+Acceptance, run on 2026-12-19 on the machine that built the packages, against the release directory whose files match §2 byte for byte (`o4_native-f16.gguf` `1,964,855,488`, `strata-audio` `291,040`) with two real recordings from the Agent suite: **`10/10` checks pass in `37 s`** — `7` format-level, then geometry against live encodes, boundary rows identical across two different clips while the rows between them are not, one clip encoded twice bit-identical, and CPU vs CUDA agreeing to `>= 0.9999999`. One encoder process per backend, reused across checks; the CUDA leg needs a GPU with ~`4 GB` free, and a CPU-only machine with under ~`4 GB` free RAM cannot hold the F16 package at all.
+
 Rebuilding a package from a source model, or from a fused adapter bundle: [`native/o4/README.md`](native/o4/README.md) §重建和验收, then `python verify.py` must pass before anything is called a release.
 
 ## 4. Licence gate — read before uploading anything

@@ -26,6 +26,8 @@ Linux x86_64 CUDA 12 版按「重建和验收」一节构建（sm_70 + OpenMP）
 
 直接使用 --serve 时省略 --wav、--out。读取 stdout 的 ready 行后，每次向 stdin 写入 WAV 路径、一个制表符、输出路径和换行，刷新后读一行 JSON。路径可含空格。发送 quit 换行结束。遇错误进程退出，父进程应检查退出码并重建实例。请串行提交，写入和读取的路径均由父进程控制。
 
+自己重写封装时留意一个坑：请求锁必须可重入，否则在持锁路径里再调启动逻辑就会永久卡住且不报错。我们发布的第一版 [integration/native_audio_subprocess.py](integration/native_audio_subprocess.py) 正好踩了它——格式级测试全过，只有对着真实编码器端到端跑才暴露；现已改为 `RLock` 并把启动移出请求锁。
+
 Strata 现有 terminal/serve/server.py 的音频分支接受 encode(source) 返回 (Path, n)。从 worker 导入 strata_decode 并传入 decode=strata_decode 可复用原服务对非 WAV 来源的解码。在服务生命周期中持有一个 O4Worker 并在退出时 close。保持 audio_native_tokens=False，_mode 为 sve3_o4，no_default_prompt=True。在音频槽放置 n 个 pad，并使用现有嵌入文件通路传给 engine/src/program/generate.cpp。不要再次加边界或软 token。此处是接入示例，未替换线上服务。
 
 ## 权重与记录

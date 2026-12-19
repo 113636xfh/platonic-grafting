@@ -61,7 +61,9 @@ class O4Serve:
         self.expect_width = expect_width          # pass hc * n_embd to pin the host geometry
         self.proc = None
         self.replies: queue.Queue | None = None
-        self.lock = threading.Lock()
+        # encode() takes this and then calls start(), which takes it again: a plain Lock
+        # would deadlock silently on the first request, so it has to be re-entrant.
+        self.lock = threading.RLock()
 
     # ---------- lifecycle ----------
 
@@ -86,14 +88,17 @@ class O4Serve:
                 text=True, encoding="utf-8",
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             self.replies = queue.Queue()
-            threading.Thread(target=self._pump, args=(self.proc.stdout,), daemon=True).start()
+            threading.Thread(target=self._pump, args=(self.proc.stdout, self.replies),
+                             daemon=True).start()
             self._expect_ready()
 
-    def _pump(self, pipe) -> None:
+    def _pump(self, pipe, sink: "queue.Queue") -> None:
+        # `sink` is passed in, not read off self: _stop() clears self.replies, and a pump
+        # thread still draining the closed pipe would then crash in the background.
         with pipe:
             for line in pipe:
-                self.replies.put(line.strip())
-        self.replies.put(None)
+                sink.put(line.strip())
+        sink.put(None)
 
     def _read(self) -> str:
         try:
@@ -147,6 +152,7 @@ class O4Serve:
 
         target = Path(out_path).resolve() if out_path is not None else (self.dir / (src.stem + ".sve3")).resolve()
         target.parent.mkdir(parents=True, exist_ok=True)
+        self.start()                                # outside the request lock
         # The child runs with cwd=self.dir, so it takes and writes names relative to it.
         child_out = self.dir / target.name
         staged = None
@@ -158,7 +164,6 @@ class O4Serve:
             rel_in = staged.name
 
         with self.lock:
-            self.start()
             try:
                 self.proc.stdin.write(f"{rel_in}\t{child_out.name}\n")
                 self.proc.stdin.flush()
