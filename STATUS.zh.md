@@ -105,5 +105,5 @@
 ## 5. 产物在哪里
 
 - 稠密宿主的预训练桥：GitHub Releases [`v0.1.0`](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.1.0) / [`v0.2.0`](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.2.0)，说明见 [`weights/README.md`](weights/README.md)。
-- 原生音频编码器：源码在 [`native/o4/`](native/o4/README.md)，运行记录见 [`results/q4_o4_agent/AUDIO_AGENT_20261219.md`](results/q4_o4_agent/AUDIO_AGENT_20261219.md)。
+- 原生音频编码器：源码在 [`native/o4/`](native/o4/README.md)，源码快照已打为 GitHub Release [`v0.3.0`](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.3.0)（**只有源码**，不带权重或二进制资产），运行记录见 [`results/q4_o4_agent/AUDIO_AGENT_20261219.md`](results/q4_o4_agent/AUDIO_AGENT_20261219.md)。
 - 语音 Agent 这条线的原始产物（由 ESD/FSD50K/L2-ARCTIC/SpeechFC 合成的音频、引擎日志、训练缓存、`13 GB` 权重目录）**不入 git**：体积大、受第三方语料许可约束、可用 [`experiments/q4_o4_agent/`](experiments/) 里的脚本重生成。我们公开的是运行记录、脚本、哈希和评分代码。

@@ -105,5 +105,5 @@ De-duplicated split-by-source datasets with published fingerprints, a fixed scor
 ## 5. Where the Artifacts Are
 
 - Pretrained dense-host bridges: GitHub Releases [`v0.1.0`](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.1.0) / [`v0.2.0`](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.2.0), instructions in [`weights/README.md`](weights/README.md).
-- Native audio encoder: source in [`native/o4/`](native/o4/README.md), run record in [`results/q4_o4_agent/AUDIO_AGENT_20261219.md`](results/q4_o4_agent/AUDIO_AGENT_20261219.md).
+- Native audio encoder: source in [`native/o4/`](native/o4/README.md), tagged as GitHub Release [`v0.3.0`](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.3.0) (source only — no weight or binary assets), run record in [`results/q4_o4_agent/AUDIO_AGENT_20261219.md`](results/q4_o4_agent/AUDIO_AGENT_20261219.md).
 - Raw payloads of the audio-agent line (synthesized audio derived from ESD/FSD50K/L2-ARCTIC/SpeechFC corpora, engine logs, training caches, the `13 GB` weight directory) stay **out of git**: they are large, licence-encumbered and regenerable from the scripts in [`experiments/q4_o4_agent/`](experiments/). Run records, scripts, hashes and scoring code are what we publish.

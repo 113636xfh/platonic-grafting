@@ -6,6 +6,8 @@
 
 Binary `.pt` bridge checkpoints are hosted in [GitHub Release `v0.1.0`](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.1.0) rather than checked directly into the Git tree.
 
+The runtime track's **source** is tagged as [GitHub Release `v0.3.0`](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.3.0): the native encoder, the `SVE3` contract, the engine-side accepting code and patch, the reader/driver/acceptance test. That release carries **no assets** — no weights, no binaries; use the source archives GitHub generates, or clone at the tag.
+
 ## Download
 ```bash
 # Best Qwen3.5-2B 1/6 checkpoint (48.9 MB)
