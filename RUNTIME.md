@@ -1,10 +1,10 @@
-# Runtime & Weights — The Second Publication Track
+# O4 audio runtime and weights
 
-This repository answers *why the seam works*. This file describes a different artifact, published separately: **the trained weights and the thing that runs them.** It is an engineering deliverable, not a research claim, and it is packaged so that someone can run the voice input path without a PyTorch training environment.
+**Release status** · [v0.3.0](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.3.0) contains source only. The GGUF packages and adapter are planned for Hugging Face. The manifest below describes the local reference build. The [model card](HF_MODEL_CARD.md) is a draft.
 
 Record index and the research track: [`results/INDEX.md`](results/INDEX.md). Measured numbers and their limits: [`STATUS.md`](STATUS.md).
 
-Two supported usages: **(a)** standalone — `WAV` in, `SVE3` embedding file out, no Python, no engine; **(b)** attached — a resident subprocess feeding an engine that implements the layer-2 four-stream replace contract, whose accepting code we publish in [`native/o4/integration/`](native/o4/integration/SVE3_CONTRACT.md). Only the encoder, the weights and that accepting code ship.
+Two supported usages: **(a)** standalone — `WAV` in, `SVE3` embedding file out, no Python, no engine; **(b)** attached — a resident subprocess feeding an engine that implements the layer-2 four-stream replace contract, whose accepting code we publish in [`native/o4/integration/`](native/o4/integration/SVE3_CONTRACT.md). The complete host engine is excluded.
 
 ---
 
@@ -12,7 +12,7 @@ Two supported usages: **(a)** standalone — `WAV` in, `SVE3` embedding file out
 
 | Component | Form | Notes |
 |---|---|---|
-| Native audio encoder | C++ single file + CUDA header + CMake, plus prebuilt Linux (CUDA 12, sm_70) and Windows (AVX2/FMA/F16C, OpenMP) binaries | Source lives in this repository under [`native/o4/`](native/o4/README.md) |
+| Native audio encoder | C++ single file + CUDA header + CMake, with local reference builds for Linux (CUDA 12, sm_70) and Windows (AVX2/FMA/F16C, OpenMP) binaries | Source lives in this repository under [`native/o4/`](native/o4/README.md) |
 | `O4` weight package | One GGUF, `552` tensors: `mel` front end, 32-layer audio tower, tower→text projection, first 4 Thinker layers, template rows, bridge + soft tokens. LoRA (`r=64`, 29 pairs) already merged | F16 recommended; Q8_0 saves disk but its worst single-row cosine is `0.910` |
 | Two drivers | `worker.py` (in `native/o4/`) and `native_audio_subprocess.py` (in `native/o4/integration/`), Python standard library only | `encode(wav) → (path, n_rows)`; the child speaks line-JSON over stdin/stdout, validated output before the engine sees it |
 | Adapter checkpoints | `pilot_32.npz` (the adapter the package was built from), plus the earlier `v3-sft` / `v4-lora64` bundles | For re-exporting a package at a different adapter step |
@@ -24,7 +24,7 @@ Two supported usages: **(a)** standalone — `WAV` in, `SVE3` embedding file out
 repository); the weight packages go to **HuggingFace**, with the license files mirrored next to
 them. The HuggingFace page is drafted at [`HF_MODEL_CARD.md`](HF_MODEL_CARD.md).
 
-## 2. Asset manifest (what we ship, with checksums)
+## 2. Reference files and checksums
 
 From `weights/o4_1219/release/verification.json` and `SHA256SUMS`. **Upload destination for the
 two GGUF packages, `pilot_32.npz` and the two small data files is HuggingFace** (card:
@@ -84,22 +84,19 @@ The research repository stays MIT. The weights track is effectively **non-commer
 
 ## 5. Publication checklist for this track
 
-1. Create the HuggingFace repository — suggested id `TBD/platonic-grafting-o4` under the GitHub
-   account's HF namespace. Enable LFS for `*.gguf` / `*.npz` (each over 1 GB).
+1. Create the Hugging Face model repository and enable large-file storage.
 2. Upload the weights: `o4_native-f16.gguf`, `o4_native-q8_0.gguf`, `pilot_32.npz`, `SHA256SUMS`,
    `verification.json`. Nothing runnable goes there — no source, no binaries.
 3. Use [`HF_MODEL_CARD.md`](HF_MODEL_CARD.md) as the repo `README.md`: it already carries the Qwen
    Research License front matter, the checksums, the measured results with their `n`, and the
-   limitations. Replace every `TBD` with the real repo id and mark the repo as derived from
+   limitations. Confirm the base model is
    `Qwen/Qwen2.5-Omni-3B`.
 4. Mirror the licence set into that repo so the weights page is self-contained:
    [`legal/QWEN-LICENSE.txt`](legal/QWEN-LICENSE.txt) (verbatim agreement),
    [`legal/NOTICE`](legal/NOTICE) (the attribution §3 c demands),
    [`legal/QWEN-DERIVATIVE-CHANGES.md`](legal/QWEN-DERIVATIVE-CHANGES.md) (what we changed in the
    donor weights, §3 b). The repository's own `LICENSE` stays MIT and covers code only.
-5. On GitHub, replace `TBD/platonic-grafting-o4` with the same id in `README.md`, `RUNTIME.md` §2
-   and `weights/README.md`; state the encoder build flags there
-   (`-DO4_CUDA=ON -DO4_AVX2=ON`, `CMAKE_CUDA_ARCHITECTURES=70`).
+5. After verification, add the public model URL to the README, this manifest, the weights guide and the v0.3.0 release notes.
 6. Engine integration ships as **code, not as an engine**:
    [`native/o4/integration/`](native/o4/integration/SVE3_CONTRACT.md) carries the contract, the
    reader/validator, the resident driver, the accepting hunks we run, the port checklist, and

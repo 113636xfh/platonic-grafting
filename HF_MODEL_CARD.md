@@ -17,17 +17,17 @@ language:
 pretty_name: Platonic Grafting O4 — native audio encoder weights for a frozen Qwen4-35B-A3B host
 ---
 
-# Platonic Grafting `O4` — audio weights for the native runtime
+# Platonic Grafting O4 · Speech encoder for Qwen4-35B-A3B
 
-**These files turn a text-only LLM into one that understands speech, without touching the LLM.**
-They hold a frozen donor's audio stack plus a small trained seam. The encoder built from them
-emits an embedding record (`SVE3`) that a host engine writes into one intermediate layer of its
-own residual stream. The host's weights, vocabulary and chat template are unchanged — **0 host
-parameters are modified.**
+**Built with Qwen · Non-commercial research and evaluation only**
 
-This is a **research artifact, not a product**: experimental, tied to one host model family,
-licensed **non-commercial**. Read [Limitations](#limitations--read-before-use) before building
-anything on it.
+Use one GGUF with the [native O4 encoder](https://github.com/113636xfh/platonic-grafting/tree/main/native/o4) to turn a 16 kHz WAV into an SVE3 embedding file. The F16 package includes the trained adapter. You can encode on CPU without loading the 35B host.
+
+**Compatibility.** This GGUF contains only the audio side of the system. A standard GGUF chat runner cannot generate text from it. Answers and tool calls require a separate Qwen4-35B-A3B host and an engine that accepts layer-2 SVE3 records. The host weights and our serving engine are excluded.
+
+> **Warning 1 — Voice commands can weaken instruction following and agent behavior.** The model may invent calls or select the wrong action. Enforce permissions outside the model and repeat agent tests with speech.
+>
+> **Warning 2 — Recognition errors can change the action.** Check numbers, spelling, case and spoken corrections with the user before acting. A correct transcript can still lead to an incorrect tool argument.
 
 Code, encoder source and the engine-side accepting code:
 <https://github.com/113636xfh/platonic-grafting> (MIT) ·
@@ -40,49 +40,51 @@ run record: [`AUDIO_AGENT_20261219.md`](https://github.com/113636xfh/platonic-gr
 
 | File | Bytes | SHA-256 | What it is |
 |---|---:|:--|---|
-| `o4_native-f16.gguf` | `1,964,855,488` | `6d24a6f7156ef03e3177dab75df52f2cbb5ae62e34a51b2befda93ecf9747e1b` | **Recommended.** `552` tensors: mel front end, 32-layer `Qwen2.5-Omni-3B` audio tower, tower→text projection, first 4 Thinker layers, 19 template rows, and our trained bridge + 7 boundary soft tokens (FP32). The `r=64` LoRA (29 pairs) is already merged |
-| `o4_native-q8_0.gguf` | `1,081,304,256` | `cc5957ec85191c62aec7c0dd8b3934dfcc0fec8bf95940de71ec793ca517d560` | Same graph, Q8_0. Smaller on disk and in RAM, but **worst single-row cosine vs the FP32 reference drops to `0.910`**; prefer F16 when you can afford it |
-| `pilot_32.npz` | `95,898,306` | `ace57feba4997178288ab72af87ecb5241d8b214cc19cfc113c22cfc6b788c53` | The adapter the F16 package was exported from (`step 32` of the paired multi-voice update). Only needed to re-export at another adapter step |
+| `o4_native-f16.gguf` | `1,964,855,488` | `6d24a6f7156ef03e3177dab75df52f2cbb5ae62e34a51b2befda93ecf9747e1b` | **Recommended.** `552` tensors: mel front end, 32-layer `Qwen2.5-Omni-3B` audio tower, tower→text projection, first 4 Thinker layers, 18 template rows (15 prefix and 3 suffix), and our trained bridge + 7 boundary soft tokens (FP32). The `r=64` LoRA (29 pairs) is already merged |
+| `o4_native-q8_0.gguf` | `1,081,304,256` | `cc5957ec85191c62aec7c0dd8b3934dfcc0fec8bf95940de71ec793ca517d560` | Same graph, Q8_0. Smaller on disk, but **worst single-row cosine vs the FP32 reference drops to `0.910`**; prefer F16 when you can afford it |
+| `pilot_32.npz` | `95,898,306` | `ace57feba4997178288ab72af87ecb5241d8b214cc19cfc113c22cfc6b788c53` | The adapter the F16 package was exported from (`step 32` of the paired multi-voice update). Optional for re-exporting this checkpoint |
 | `SHA256SUMS` | `171` | — | checksums of the two packages |
-| `verification.json` | `2,048` | — | numerical acceptance against an independent PyTorch FP32 run, so a user can prove their copy behaves |
+| `verification.json` | `2,048` | — | numerical acceptance against an independent PyTorch FP32 run, including whole-clip and worst-row cosine similarities |
 
-**Deliberately not here:** the host LLM (you supply your own, under its own terms); the
-synthesized training audio (derived from ESD / FSD50K / L2-ARCTIC / SpeechFC — regenerate it with
-the published scripts); the host engine (neither source nor binaries).
+The source audio corpora are excluded. The [GitHub runtime manifest](https://github.com/113636xfh/platonic-grafting/blob/main/RUNTIME.md) lists the same package hashes.
 
-## Requirements
+## Requirements for end-to-end use
 
 | Requirement | Detail |
 |---|---|
 | **Host model** | a `Qwen4-35B-A3B`-class host with four-stream hyper-connections: `hc = 4`, `n_embd = 2048`, so the record width is `hc × n_embd = 8192`. The seam was fitted for **this** geometry at **layer 2**. Another host means refitting — there is no portable map yet |
-| **Host engine** | must accept an `SVE3` record: replace the whole `hc × n_embd` residual bundle at layer 2 for a contiguous run of placeholder positions. **Stock engines do not do this.** Reader, validator, resident-process driver, accepting code, an `112`-line patch that applies to upstream Strata `209be8e612f9`, and an eight-step port checklist: [`native/o4/integration/`](https://github.com/113636xfh/platonic-grafting/tree/main/native/o4/integration) |
+| **Host engine** | must accept an `SVE3` record: replace the whole `hc × n_embd` residual bundle at layer 2 for a contiguous run of placeholder positions. **Stock engines do not do this.** Reader, validator, resident-process driver, accepting code, a reference patch checked with `git apply --check` against upstream `209be8e612f9` (compilation unverified), and an eight-step port checklist: [`native/o4/integration/`](https://github.com/113636xfh/platonic-grafting/tree/main/native/o4/integration) |
 | **No training framework** | the encoder is one C++/CUDA program: no PyTorch, no `transformers`, no tokenizer, no ggml |
 | **Hardware** | CUDA 12 (built for `sm_70` / V100; other architectures need a rebuild), or x86 with AVX2/FMA/F16C. Encoder RSS `2.1 GiB`; the CUDA build caches unrolled FP32 matrices, budget ≈ `4 GB` VRAM plus activations |
 
-## Quickstart
+## Encode a clip on CPU
+
+Download `o4_native-f16.gguf` from **Files and versions**. Put it and your own `clip.wav` (16 kHz PCM16, 30 ms to 300 s) in the current directory. On Linux, use CMake 3.18+, a C++17 compiler and OpenMP. The following check needs only the F16 file.
 
 ```bash
-git clone https://github.com/113636xfh/platonic-grafting
-cd platonic-grafting/native/o4
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DO4_CUDA=ON -DO4_AVX2=ON -DCMAKE_CUDA_ARCHITECTURES=70
-cmake --build build
-
-# one shot: WAV (16 kHz mono PCM16, 30 ms-300 s) -> SVE3 record
-./build/strata-audio --model /path/to/o4_native-f16.gguf --backend gpu --device 0 \
+echo "6d24a6f7156ef03e3177dab75df52f2cbb5ae62e34a51b2befda93ecf9747e1b  o4_native-f16.gguf" | sha256sum -c -
+git clone --depth 1 --branch v0.3.0 https://github.com/113636xfh/platonic-grafting.git
+cmake -S platonic-grafting/native/o4 -B build/o4 -DCMAKE_BUILD_TYPE=Release
+cmake --build build/o4 --config Release
+./build/o4/strata-audio --model o4_native-f16.gguf --backend cpu --threads 6 \
   --wav clip.wav --out clip.sve3 --json
-
-# resident process, one weight load for many clips
-./build/strata-audio --model /path/to/o4_native-f16.gguf --backend gpu --device 0 --serve
 ```
+
+Expect JSON with `width=8192` and `inject_layer=2`. To check the actual file with Python and NumPy, run
+
+```bash
+PYTHONPATH=platonic-grafting/native/o4/integration python -c "from sve3 import validate; print(validate('clip.sve3', expect_width=8192, expect_layer=2))"
+```
+
+For CUDA, configure a separate build with `-DO4_CUDA=ON` and set `CMAKE_CUDA_ARCHITECTURES` for your GPU. Use `--backend gpu --device 0`. See [runtime modes](https://github.com/113636xfh/platonic-grafting/blob/main/RUNTIME.md) for resident encoding.
 
 A record is `5 int32 header fields + n_rows × 8192 float32`, where
 `n_rows = audio_tokens + 7`: the **first 5 and last 2 rows are trained boundary soft tokens**
-shipped inside the package. Validate a record before handing it to an engine
-(`native/o4/integration/sve3.py`, or run `test_accept.py`).
+shipped inside the package. Insert them exactly once.
 
 ## Measured behavior
 
-Single runs at temperature 0; the suites are small and partly synthetic, so `n` is part of the number.
+The **Breeze** row uses the F16 export of `pilot_32.npz` with the host. The SpeechFC, L2-ARCTIC, MMSU, MMAU and false-call tests below describe **earlier v4-lora64 experiments**. They do not establish the accuracy of either downloadable GGUF. All tool calls were scored without execution.
 
 | Test | `n` | Result | Caveat |
 |---|---:|---|---|
@@ -95,18 +97,17 @@ Single runs at temperature 0; the suites are small and partly synthetic, so `n` 
 | Encode latency (`6.62 s` clip) | — | **`95 ms`** median (V100 F16) | `100 ms` median / `181 ms` P95 over `77` recordings; CPU `3.85 s` |
 | Encoder fidelity vs PyTorch FP32 | — | whole-clip cosine **`0.999983`** (F16) | CUDA vs CPU agree to `>0.99999999`; all 7 soft tokens elementwise identical to the training checkpoint |
 
-## Limitations — read before use
+## Limitations
 
-1. **Voice turns perturb the host's own instruction following.** The seam overwrites layer-2 state
-   the host was never trained on. Measured: the same instruction scores `19/20` as text, `13/20`
+1. **Voice turns perturb the host's own instruction following.** The bridge inserts unfamiliar vectors at layer 2. Measured: the same 20 English requests scored `19/20` as text, `13/20`
    as audio; on turns with no tools declared `4/16` invent a tool call (answer sometimes empty);
    refusal is `97/100` on one suite and **`0/4`** on another. **Never connect the output to an
    executor** without your own policy layer, and re-run your text regression suite with audio present.
-2. **Recognition accuracy is not yet trustable as an input path.** Numbers are the fragile class:
+2. **Recognition errors can corrupt arguments.** Numbers are the fragile class:
    `127` answered as `2127`, a transcript reading `620 → 621` while the issued command still
    carried `620`, `1500 → 15000`, case distinctions lost. Strict tool arguments: `41/50` (EN),
    `38/50` (ZH).
-3. **Generalization is bounded by what we tested:** `38` synthesized recordings, one speaker per
+3. **The Breeze suite covers** `38` synthesized recordings, one speaker per
    clip, near-field mixing over FSD50K beds at 10–22 dB. No real microphone or telephone audio, no
    reverberation, no overlapping speakers, no accent sweep. On older open-ended audio tasks the
    same system passes only `7/40 → 11/40`.
@@ -114,17 +115,19 @@ Single runs at temperature 0; the suites are small and partly synthetic, so `n` 
    rows sitting on evaluation paths and `130/200` live-test fixtures byte-identical to the training
    manifest, so some rows are upper bounds ([`STATUS.md`](https://github.com/113636xfh/platonic-grafting/blob/main/STATUS.md) §3).
 
+The paired adapter experiment improved from 128 to 148 correct. The later native rerun reached 149/152 with the same adapter. The single-item difference may reflect generation variability.
+
 ## Provenance
 
 | Item | Value |
 |---|---|
 | Donor | `Qwen/Qwen2.5-Omni-3B`, slice **`O4`** = audio tower + Thinker layers 0–3 (`-39.6%` vs a 12-layer donor) |
-| Trainable seam | `0.51M` (18 boundary soft tokens + Rank-32 delta + depthwise Conv1d) or `30.4M` (adds `LoRA r=64` over the donor's 29 linear layers + full bridge `W_base`) |
+| Adapter | LoRA rank 64 across 29 donor linear layers, merged for export. The runtime inserts 7 learned boundary rows. |
 | Host | frozen `Qwen4-35B-A3B` (`512` experts, `~3B` active, four-stream hyper-connections, NF4). **0 host parameters changed** |
 | Write locus | replace the full `hc × n_embd` bundle at host layer **2** |
 | Training data | balanced agent manifest, `6,665` rows (`49.5%` ZH, `43.0%` EN, `7.5%` across 17 other languages, ~75% real human recordings) + a paired multi-voice corpus (`504` admitted tasks from `360` synthesized clips) |
-| Training cost | `56-71 min` per adapter round; the shipped adapter is `step 32` of the paired update (`21` items gained, `1` lost, McNemar `p ≈ 1.1e-5`) |
-| Export | LoRA merged into donor weights in FP32, quantised once; vocabulary and generation path removed; bridge and soft tokens kept FP32 |
+| Training cost | `56-71 min` per adapter round; the paired update reached `148/152` from `128/152` at step 32 (`21` items gained, `1` lost, McNemar `p ≈ 1.1e-5`) |
+| Export | Both packages originate from a Q8_0 donor. F16 stores dequantized, fused weights; vocabulary and generation path removed; bridge and soft tokens kept FP32 |
 
 ## License and attribution
 

@@ -1,27 +1,28 @@
 # Breeze O4 音频子进程
 
-使用 weights/o4_1219/release 下的程序和一个同目录 GGUF。推荐 F16。该目录不入版本库（体积和第三方语料约束），需按「重建和验收」一节自行从源模型导出。上级目录和 original 内是中间件及历史备份，勿混用。无需 Python、分词器、单独的 LoRA 或 35B 主模型即可生成 SVE3。独立程序只做编码，不输出转写文字。
+GitHub v0.3.0 提供源码，GGUF 权重计划发布到 Hugging Face。参见[权重清单](../../RUNTIME.md)和[模型卡草稿](../../HF_MODEL_CARD.md)。独立编码只需自行编译的程序和一个 GGUF，推荐 F16。输出是 SVE3 嵌入文件，生成转写、回答或工具调用还需要另行接入宿主。
 
 ## 运行
 
-在仓库根目录打开 PowerShell。Windows x64 预编译版使用 AVX2、FMA 和 OpenMP。
+在仓库根目录打开 PowerShell，准备好 CMake 3.18+、支持 OpenMP 的 C++17 编译器和 Visual Studio 生成器。将 F16 权重和自己的 16 kHz PCM16 音频放到仓库根目录。
 
-    cd weights/o4_1219/release
-    .\strata-audio.exe --model o4_native-f16.gguf --backend cpu --threads 6 --wav ..\ag_000.wav --out demo.sve3 --json
+    cmake -S native/o4 -B build/o4
+    cmake --build build/o4 --config Release
+    .\build\o4\Release\strata-audio.exe --model o4_native-f16.gguf --backend cpu --threads 6 --wav clip.wav --out demo.sve3 --json
 
 Linux x86_64 CUDA 12 版按「重建和验收」一节构建（sm_70 + OpenMP），拷贝后用 chmod +x strata-audio 恢复权限。将设备号替换为可用的逻辑 GPU 编号。
 
-    ./strata-audio --model o4_native-f16.gguf --backend gpu --device 3 --wav ../../o4_agent_pilot/wavs/ag_000.wav --out demo.sve3 --json
+    ./strata-audio --model o4_native-f16.gguf --backend gpu --device 3 --wav clip.wav --out demo.sve3 --json
 
 输入为 16 kHz PCM16 WAV，30 ms 至 300 秒，多通道取均值。使用可信的本地权重和文件。输出路径的父目录需存在。auto 在 CUDA 初始化失败时走 CPU，显式 gpu 失败会报错。CUDA 版在显存缓存展开为 FP32 的大型矩阵，CPU 负责 log-mel 及软 token 拼接，卷积、两组 Transformer、池化和桥在 GPU 上运行。Q8_0 节省磁盘，显存仍需约 4 GB 加运行时和激活空间。首次请求包含权重展开和上传。长录音的内存开销和延迟更高，未做上限压测。
 
 ## 常驻与 Strata
 
-在 release 目录使用 Python 标准库封装，同一实例可连续编码。调用方在引擎读完记录后负责清理输出文件。
+将编译好的程序、权重、clip.wav 和 worker.py 放在同一目录，使用 Python 标准库封装，同一实例可连续编码。调用方在引擎读完记录后负责清理输出文件。
 
     from worker import O4Worker
     with O4Worker("o4_native-f16.gguf", "encoded", backend="cpu") as encoder:
-        path, n = encoder.encode("../ag_000.wav")
+        path, n = encoder.encode("clip.wav")
         print(path, n, encoder.last)
 
 直接使用 --serve 时省略 --wav、--out。读取 stdout 的 ready 行后，每次向 stdin 写入 WAV 路径、一个制表符、输出路径和换行，刷新后读一行 JSON。路径可含空格。发送 quit 换行结束。遇错误进程退出，父进程应检查退出码并重建实例。请串行提交，写入和读取的路径均由父进程控制。
