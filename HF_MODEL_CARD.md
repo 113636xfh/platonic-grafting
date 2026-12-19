@@ -25,10 +25,6 @@ Use one GGUF with the [native O4 encoder](https://github.com/113636xfh/platonic-
 
 **Compatibility.** This GGUF contains only the audio side of the system. A standard GGUF chat runner cannot generate text from it. Answers and tool calls require a separate Qwen4-35B-A3B host and an engine that accepts layer-2 SVE3 records. The host weights and our serving engine are excluded.
 
-> **Warning 1 — Voice commands can weaken instruction following and agent behavior.** The model may invent calls or select the wrong action. Enforce permissions outside the model and repeat agent tests with speech.
->
-> **Warning 2 — Recognition errors can change the action.** Check numbers, spelling, case and spoken corrections with the user before acting. A correct transcript can still lead to an incorrect tool argument.
-
 Code, encoder source and the engine-side accepting code:
 <https://github.com/113636xfh/platonic-grafting> (MIT) ·
 status and full leaderboard: [`STATUS.md`](https://github.com/113636xfh/platonic-grafting/blob/main/STATUS.md) ·
@@ -97,25 +93,30 @@ The **Breeze** row uses the F16 export of `pilot_32.npz` with the host. The Spee
 | Encode latency (`6.62 s` clip) | — | **`95 ms`** median (V100 F16) | `100 ms` median / `181 ms` P95 over `77` recordings; CPU `3.85 s` |
 | Encoder fidelity vs PyTorch FP32 | — | whole-clip cosine **`0.999983`** (F16) | CUDA vs CPU agree to `>0.99999999`; all 7 soft tokens elementwise identical to the training checkpoint |
 
-## Limitations
+The paired adapter experiment improved from 128 to 148 correct. The later native rerun reached 149/152 with the same adapter. The single-item difference may reflect generation variability.
 
-1. **Voice turns perturb the host's own instruction following.** The bridge inserts unfamiliar vectors at layer 2. Measured: the same 20 English requests scored `19/20` as text, `13/20`
-   as audio; on turns with no tools declared `4/16` invent a tool call (answer sometimes empty);
-   refusal is `97/100` on one suite and **`0/4`** on another. **Never connect the output to an
-   executor** without your own policy layer, and re-run your text regression suite with audio present.
-2. **Recognition errors can corrupt arguments.** Numbers are the fragile class:
-   `127` answered as `2127`, a transcript reading `620 → 621` while the issued command still
-   carried `620`, `1500 → 15000`, case distinctions lost. Strict tool arguments: `41/50` (EN),
-   `38/50` (ZH).
-3. **The Breeze suite covers** `38` synthesized recordings, one speaker per
+## What we’re still working on
+
+This voice model is still experimental. Training is incomplete, and we’re continuing to improve the bridge and the data we train it on. Two issues stand out in our tests.
+
+1. **Voice commands can weaken instruction following and agent reliability.** On the same 20 English requests, the model got 19 right in text and 13 in speech. It sometimes proposed tools that were never offered.
+2. **Speech recognition still misses important details.** Numbers, capitalization and spoken corrections are particularly fragile. In one case the model transcribed a correction from `620` to `621` but still proposed a tool call with `620`.
+
+If you connect the model to tools, check permissions independently and confirm critical arguments before execution.
+
+**Found another issue?** We welcome [reports on GitHub](https://github.com/113636xfh/platonic-grafting/issues/new). A short example of what you said, what you expected and what the model did helps us reproduce it.
+
+For more context, the model proposed an undeclared tool on 4 of 16 no-tool turns before the prompt adjustment. Refusal keywords appeared on 97 of 100 AdvBench examples, while the model failed all four of our internal adversarial cases. Strict SpeechFC scores were 41/50 in English and 38/50 in Chinese.
+
+### Evaluation limits
+
+- **The Breeze suite covers** `38` synthesized recordings, one speaker per
    clip, near-field mixing over FSD50K beds at 10–22 dB. No real microphone or telephone audio, no
    reverberation, no overlapping speakers, no accent sweep. On older open-ended audio tasks the
    same system passes only `7/40 → 11/40`.
-4. **Single runs, small suites, partly overlapping data.** Our own review found `62/6,665` training
+- **Single runs, small suites, partly overlapping data.** Our own review found `62/6,665` training
    rows sitting on evaluation paths and `130/200` live-test fixtures byte-identical to the training
    manifest, so some rows are upper bounds ([`STATUS.md`](https://github.com/113636xfh/platonic-grafting/blob/main/STATUS.md) §3).
-
-The paired adapter experiment improved from 128 to 148 correct. The later native rerun reached 149/152 with the same adapter. The single-item difference may reflect generation variability.
 
 ## Provenance
 

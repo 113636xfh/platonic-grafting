@@ -1,14 +1,43 @@
 # Platonic Grafting
 
-**Can a text model learn to use speech while all its weights stay frozen?** We connect the audio stack of Qwen2.5-Omni-3B to a text model through a learned bridge. In our experiments, Qwen4-35B-A3B could answer spoken questions and propose tool calls without an intermediate transcript.
+**What if we could take a capability one model has already learned and graft it onto another?**
+
+Our goal is to make capabilities reusable across model architectures. Imagine choosing a language model for its reasoning, then giving it hearing from an audio model or sight from a vision model. Could we do that by training only the connection between them, while keeping both models frozen?
+
+We started with hearing. We train a bridge to translate the internal representations of an audio model into a form a text model can use. So far, we’ve tested this approach on 2B and 27B dense models and a 35B mixture-of-experts model.
 
 [中文说明](STATUS.zh.md) · [Results and limits](STATUS.md) · [Technical report](docs/TECHNICAL_REPORT.md) · [Releases](https://github.com/113636xfh/platonic-grafting/releases)
 
-> [!WARNING]
-> **Voice commands can weaken instruction following and agent reliability.** On 20 paired English requests, the host got 19 right as text and 13 as speech. It sometimes proposed tools that were never offered. Re-test your agent with audio and check permissions before executing any call.
+## This release · Giving a text model hearing
 
-> [!WARNING]
-> **Speech recognition can change critical arguments.** In one example the model transcribed a correction from `620` to `621` but still sent `620` in the proposed call. Confirm numbers, names and other sensitive values with the user before acting.
+We connected the audio tower and first four Thinker layers of Qwen2.5-Omni-3B to Qwen4-35B-A3B. In our experiments, the text model answered spoken questions and proposed tool calls directly from audio, without an intermediate transcript. We updated **zero host parameters**.
+
+[v0.3.0](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.3.0) includes the C++/CUDA encoder source and the code that shows how a host can accept its output. The encoder runs independently on CPU or GPU. Generating answers requires a compatible host engine.
+
+### What we measured
+
+The tool evaluations score proposed calls without executing them. Each row names the configuration used.
+
+| Experiment | Result | How to read it |
+|---|---|---|
+| Breeze voice agent · pilot-32, native F16 | **149/152** tasks correct | 38 synthetic recordings reused across four tasks each. Spoken corrections succeeded in 20/24 cases. |
+| SpeechFC · v4-lora64 | **79/100** strict calls | Both name and arguments had to match. English 41/50, Chinese 38/50. |
+| L2-ARCTIC · v4-lora64 | **7.4%** word error rate | Only 62/96 transcripts matched exactly. |
+| MMAU · v4-lora64 | Speech **60%**, music **38%** | Without audio the host scored 38% and 59% respectively on 100 items per subset. Audio hurt music performance. |
+| Encoder only · F16 on V100 | **95 ms** median for a 6.62 s clip | Across 77 recordings the median was 100 ms and P95 was 181 ms. Generation time is separate. |
+
+The paired adapter update improved Breeze from **128 to 148** correct. A later runtime rerun reached 149 with the same adapter. We attribute no gain to that one-item difference. Some evaluation data overlapped training data. See the [run record](results/q4_o4_agent/AUDIO_AGENT_20261219.md) and [data audit](STATUS.md).
+
+### What we’re still working on
+
+This voice model is still experimental. Training is incomplete, and we’re continuing to improve the bridge and the data we train it on. Two issues stand out in our tests.
+
+1. **Voice commands can weaken instruction following and agent reliability.** On the same 20 English requests, the model got 19 right in text and 13 in speech. It sometimes proposed tools that were never offered.
+2. **Speech recognition still misses important details.** Numbers, capitalization and spoken corrections are particularly fragile. In one case the model transcribed a correction from `620` to `621` but still proposed a tool call with `620`.
+
+If you connect the model to tools, check permissions independently and confirm critical arguments before execution.
+
+**Found another issue?** We welcome [reports on GitHub](https://github.com/113636xfh/platonic-grafting/issues/new). A short example of what you said, what you expected and what the model did helps us reproduce it.
 
 ## What you can run
 
@@ -19,7 +48,7 @@
 | Generate answers or tool calls | [Host integration guide](native/o4/integration/engine_accept_code.md) | Your own Qwen4-35B-A3B weights and a compatible engine |
 | Reproduce earlier experiments | [Bridge checkpoints and commands](weights/README.md) | Dense bridges in [v0.1.0](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.1.0) or sparse MoE bridges in [v0.2.0](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.2.0) |
 
-[v0.3.0](https://github.com/113636xfh/platonic-grafting/releases/tag/v0.3.0) ships source only. The earlier bridge checkpoints cannot substitute for the O4 GGUF. See the [weight manifest](RUNTIME.md) and [draft Hugging Face model card](HF_MODEL_CARD.md).
+The earlier bridge checkpoints cannot substitute for the O4 GGUF. See the [weight manifest](RUNTIME.md) and [draft Hugging Face model card](HF_MODEL_CARD.md).
 
 ## How speech reaches the model
 
@@ -61,20 +90,6 @@ Once you have `o4_native-f16.gguf`, put it and a 16 kHz PCM16 `clip.wav` in the 
 ```
 
 See [build and export notes](native/o4/README.md) for CUDA and Windows, and [runtime details](RUNTIME.md) for checksums, memory and resident mode.
-
-## What we measured
-
-The tool evaluations score proposed calls without executing them. Each row names the configuration used.
-
-| Experiment | Result | How to read it |
-|---|---|---|
-| Breeze voice agent · pilot-32, native F16 | **149/152** tasks correct | 38 synthetic recordings reused across four tasks each. Spoken corrections succeeded in 20/24 cases. |
-| SpeechFC · v4-lora64 | **79/100** strict calls | Both name and arguments had to match. English 41/50, Chinese 38/50. |
-| L2-ARCTIC · v4-lora64 | **7.4%** word error rate | Only 62/96 transcripts matched exactly. |
-| MMAU · v4-lora64 | Speech **60%**, music **38%** | Without audio the host scored 38% and 59% respectively on 100 items per subset. Audio hurt music performance. |
-| Encoder only · F16 on V100 | **95 ms** median for a 6.62 s clip | Across 77 recordings the median was 100 ms and P95 was 181 ms. Generation time is separate. |
-
-The paired adapter update improved Breeze from **128 to 148** correct. A later runtime rerun reached 149 with the same adapter. We attribute no gain to that one-item difference. Some evaluation data overlapped training data. See the [run record](results/q4_o4_agent/AUDIO_AGENT_20261219.md) and [data audit](STATUS.md).
 
 ## Research and reproduction
 
