@@ -85,7 +85,6 @@ These load through `q4_multi.py` / `q4_eval_core.py`, **not** `infer_graft.py`: 
 |---|---:|---|---|
 | `o4_native-f16.gguf` | `1.96 GB` | HuggingFace | Audio tower + 4 Thinker layers + bridge + soft tokens, LoRA merged, `552` tensors |
 | `o4_native-q8_0.gguf` | `1.08 GB` | HuggingFace | Same graph quantised; worst single-row cosine `0.910`, prefer F16 |
-| `pilot_32.npz` | `95.9 MB` | HuggingFace | The adapter the F16 package was built from (`step 32`) |
 | `SHA256SUMS`, `verification.json` | `171 B`, `2.0 KB` | HuggingFace | Checksums and numerical acceptance data, so a user can prove their copy is the one we measured |
 | `legal/QWEN-LICENSE.txt`, `legal/NOTICE`, `legal/QWEN-DERIVATIVE-CHANGES.md` | — | both | To accompany the weights: the agreement, the required attribution, and the list of what we changed in the donor package |
 | `strata-audio` / `strata-audio.exe` | `291 KB` / `3.38 MB` | not published | Prebuilt encoder. Build from [`native/o4/`](../native/o4/README.md) instead; we do not undertake to support binaries for every platform |
