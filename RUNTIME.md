@@ -4,6 +4,8 @@ This repository answers *why the seam works*. This file describes a different ar
 
 Record index and the research track: [`results/INDEX.md`](results/INDEX.md). Measured numbers and their limits: [`STATUS.md`](STATUS.md).
 
+Two supported usages: **(a)** standalone — `WAV` in, `SVE3` embedding file out, no Python, no engine; **(b)** attached — a resident subprocess feeding an engine that implements the layer-2 four-stream replace contract, whose accepting code we publish in [`native/o4/integration/`](native/o4/integration/SVE3_CONTRACT.md). Only the encoder, the weights and that accepting code ship.
+
 ---
 
 ## 1. What the runtime bundle contains
@@ -12,9 +14,9 @@ Record index and the research track: [`results/INDEX.md`](results/INDEX.md). Mea
 |---|---|---|
 | Native audio encoder | C++ single file + CUDA header + CMake, plus prebuilt Linux (CUDA 12, sm_70) and Windows (AVX2/FMA/F16C, OpenMP) binaries | Source lives in this repository under [`native/o4/`](native/o4/README.md) |
 | `O4` weight package | One GGUF, `552` tensors: `mel` front end, 32-layer audio tower, tower→text projection, first 4 Thinker layers, template rows, bridge + soft tokens. LoRA (`r=64`, 29 pairs) already merged | F16 recommended; Q8_0 saves disk but its worst single-row cosine is `0.910` |
-| Resident-process wrapper | `worker.py`, Python standard library only | `encode(wav) → (path, n_rows)`; `--serve` mode speaks line-JSON over stdin/stdout |
+| Two drivers | `worker.py` (in `native/o4/`) and `native_audio_subprocess.py` (in `native/o4/integration/`), Python standard library only | `encode(wav) → (path, n_rows)`; the child speaks line-JSON over stdin/stdout, validated output before the engine sees it |
 | Adapter checkpoints | `pilot_32.npz` (the adapter the package was built from), plus the earlier `v3-sft` / `v4-lora64` bundles | For re-exporting a package at a different adapter step |
-| Host engine capability | Layer-2 **replace** write of a four-stream hyper-connection bundle from an embedding file (`SVE3`) | Engine work lives in its own repository; this one only states the interface contract |
+| **Host-side accepting code** | `sve3.py` reader/validator, `native_audio_subprocess.py` driver, `engine_accept_code.md` (the accepting hunks our engine runs + an eight-step port checklist), `test_accept.py` acceptance test | Published in [`native/o4/integration/`](native/o4/integration/SVE3_CONTRACT.md). **The engine itself is not published** — neither source nor binary. Its only public requirement is the `SVE3` contract: replace the `hc × n_embd` bundle at layer `inject_layer` |
 
 **The host LLM is never bundled.** The user supplies their own `Qwen4-35B-A3B` engine build and weights.
 
@@ -78,5 +80,5 @@ The research repository stays MIT. The weights track is effectively **non-commer
 2. Upload the manifest assets as release **assets** (not into git), publish `SHA256SUMS`, and state the encoder build flags (`-DO4_CUDA=ON -DO4_AVX2=ON`, `CMAKE_CUDA_ARCHITECTURES=70`).
 3. Add `LICENSE` (MIT, code) + `NOTICE` (Qwen attribution) + a copy of the Qwen Research License, and the change notice describing what we modified in the donor package.
 4. Ship `verification.json` and a `verify.py` run log so a user can prove their copy matches ours.
-5. Keep engine integration instructions at the interface level (`SVE3`, layer-2 four-stream replace). Whether the engine fork itself is published, and at what granularity, is a separate decision tracked in that repository's own `CUSTOM_FEATURES.md`.
+5. Engine integration ships as **code, not as an engine**: [`native/o4/integration/`](native/o4/integration/SVE3_CONTRACT.md) carries the record contract, the reader/validator, the resident driver, the accepting hunks our engine runs, and a port checklist. Neither the engine's source nor its binary is part of this release; a user either implements the eight-step checklist in their own engine or runs the encoder standalone and feeds records to whatever they have.
 6. Re-check `pilot_32.npz` provenance in the release text: which adapter step, which evaluation it was selected on, and the fact that its suite is `38` recordings — so nobody reads `98.0%` as a general capability number.

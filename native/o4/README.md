@@ -47,9 +47,13 @@ SVE3 开头是 5 个小端 int32，依次为 0x33455653、T+7、2、3、8192。�
 完整导出需原始两份 GGUF、处理器配置、Python、NumPy、gguf、PyTorch 和兼容 Qwen2.5 Omni 的 transformers。本次交付从已有融合包恢复，用以下路径剔除重复占位行并还原训练参数，未重跑完整源模型导出。请在仓库 native/o4 下运行，使用新的输出目录。
 
     python recover_1219c.py ../../weights/o4_1219/original .
-    python pack.py . ../../results/q4_o4_agent/breeze_1217/pilot1/pilot_32.npz ./rebuilt
+    python pack.py . ../../results/q4_o4_agent/breeze_1217/pilot1/pilot_32.npz ./rebuilt   # pilot_32.npz 不入 git，见 ../../RUNTIME.md
     python verify.py
 
 verify.py 针对本仓库已保存的 release 与原始参考数据，检查两份包哈希、模板、桥及软 token，比较保存的 SVE3。verification.json 中的误差排除了 7 行软 token，软 token 单独逐元素核对。ag_000 有 PyTorch FP32 参考，ag_003 用于跨后端和常驻检查。未验证完整主模型的生成质量。Q8_0 在首段的最低单行余弦约 0.910，建议优先使用 F16。
 
-2026-12-19 提速版的回归测试见 results/q4_o4_agent/speed_1219。目录里原有的 *.sve3 和 verification.json 保留最初导出的验证结果。
+2026-12-19 提速版的回归测试见 [../../results/q4_o4_agent/AUDIO_AGENT_20261219.md](../../results/q4_o4_agent/AUDIO_AGENT_20261219.md) §4。目录里原有的 *.sve3 和 verification.json 保留最初导出的验证结果。
+
+## 引擎侧接入
+
+本程序只产出 SVE3 记录，不改动引擎。引擎需要的接受侧改造（记录头解析、占位行位置与第 0 层置零、第 inject_layer 层整块四流替换）和参考实现、校验器、常驻子进程驱动、验收测试均在 [integration/](integration/SVE3_CONTRACT.md)，可直接移植到其它引擎。
